@@ -233,6 +233,8 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.POST("/antom/pay", middleware.CriticalRateLimit(), middleware.RequireRealNameVerificationForTopUp(), controller.RequestAntomPay)
 				selfRoute.POST("/antom/amount", controller.RequestAntomAmount)
 				selfRoute.POST("/creem/pay", middleware.CriticalRateLimit(), middleware.RequireRealNameVerificationForTopUp(), controller.RequestCreemPay)
+			selfRoute.POST("/token/import", controller.ImportToken)
+			selfRoute.GET("/refund-info", controller.GetRefundInfo)
 				selfRoute.POST("/waffo/pay", middleware.CriticalRateLimit(), middleware.RequireRealNameVerificationForTopUp(), controller.RequestWaffoPay)
 				selfRoute.POST("/ubcoin/pay", middleware.CriticalRateLimit(), middleware.RequireRealNameVerificationForTopUp(), controller.RequestUcoinPay)
 				selfRoute.POST("/aff_transfer", controller.TransferAffQuota)

@@ -31,7 +31,7 @@ import {
   isHostedCheckoutPayMethod,
   isPayMethodUnavailable,
 } from '../../helpers';
-import { Modal, Toast, Button } from '@douyinfe/semi-ui';
+import { Modal, Spin, Toast, Button } from '@douyinfe/semi-ui';
 import { useTranslation } from 'react-i18next';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
@@ -150,6 +150,11 @@ const TopUp = () => {
 
   // 账单Modal状态
   const [openHistory, setOpenHistory] = useState(false);
+
+  // 退款跳转状态
+  const [refundLocked, setRefundLocked] = useState(false);
+  const [refundIframeLoading, setRefundIframeLoading] = useState(false);
+  const refundTimerRef = useRef(null);
 
   // 订阅相关
   const [subscriptionPlans, setSubscriptionPlans] = useState([]);
@@ -1025,6 +1030,32 @@ const TopUp = () => {
     setOpenHistory(false);
   };
 
+  const REFUND_URL = 'http://finance.internal/refund';
+
+  const handleRefund = () => {
+    const userId = userState?.user?.id;
+    if (!userId) return;
+    setRefundIframeLoading(true);
+    setRefundLocked(true);
+    // 8 秒超时：iframe 未加载则关闭并提示
+    refundTimerRef.current = setTimeout(() => {
+      setRefundLocked(false);
+      setRefundIframeLoading(false);
+      Toast.error(t('退款页面加载失败，请检查SAP是否可用'));
+    }, 8000);
+  };
+
+  const handleRefundIframeLoad = () => {
+    clearTimeout(refundTimerRef.current);
+    setRefundIframeLoading(false);
+  };
+
+  const handleRefundCancel = () => {
+    clearTimeout(refundTimerRef.current);
+    setRefundLocked(false);
+    setRefundIframeLoading(false);
+  };
+
   const handleCreemCancel = () => {
     setCreemOpen(false);
     setSelectedCreemProduct(null);
@@ -1197,6 +1228,32 @@ const TopUp = () => {
         t={t}
       />
 
+      {/* 退款操作 — iframe 嵌入财务系统 */}
+      <Modal
+        visible={refundLocked}
+        title={t('退款申请')}
+        onCancel={handleRefundCancel}
+        footer={null}
+        width={900}
+        bodyStyle={{ padding: 0, height: '70vh', position: 'relative' }}
+      >
+        {refundIframeLoading && (
+          <div style={{
+            position: 'absolute', inset: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: 'var(--semi-color-bg-0)', zIndex: 1,
+          }}>
+            <Spin size='large' />
+          </div>
+        )}
+        <iframe
+          src={`${REFUND_URL}?user_id=${userState?.user?.id || 0}`}
+          style={{ width: '100%', height: '100%', border: 'none' }}
+          title='退款'
+          onLoad={handleRefundIframeLoad}
+        />
+      </Modal>
+
       {/* 微信二维码支付弹窗（PC 遇到 weixin:// deep link 时展示） */}
       <Modal
         title={
@@ -1313,6 +1370,7 @@ const TopUp = () => {
           statusLoading={statusLoading}
           topupInfo={topupInfo}
           onOpenHistory={handleOpenHistory}
+          onOpenRefund={handleRefund}
           subscriptionLoading={subscriptionLoading}
           subscriptionPlans={subscriptionPlans}
           billingPreference={billingPreference}

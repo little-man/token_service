@@ -142,6 +142,7 @@ const RechargeCard = ({
   statusLoading,
   topupInfo,
   onOpenHistory,
+  onOpenRefund,
   enableWaffoTopUp,
   waffoTopUp,
   waffoPayMethods,
@@ -680,13 +681,22 @@ const RechargeCard = ({
             <div className='text-xs'>{t('多种充值方式，安全便捷')}</div>
           </div>
         </div>
-        <Button
-          icon={<Receipt size={16} />}
-          theme='solid'
-          onClick={onOpenHistory}
-        >
-          {t('账单')}
-        </Button>
+        <div className='flex items-center gap-2'>
+          <Button
+            icon={<Receipt size={16} />}
+            theme='solid'
+            onClick={onOpenHistory}
+          >
+            {t('账单')}
+          </Button>
+          <Button
+            icon={<Receipt size={16} />}
+            theme='solid'
+            onClick={onOpenRefund}
+          >
+            {t('退款/状态查询')}
+          </Button>
+        </div>
       </div>
 
       {shouldShowSubscription ? (

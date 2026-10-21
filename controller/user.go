@@ -1868,6 +1868,8 @@ func CreateUser(c *gin.Context) {
 		Email:                      normalizedEmail,
 		Tags:                       user.Tags,
 		Remark:                     user.Remark,
+		Group:                      user.Group,
+		Quota:                      user.Quota,
 		AdminInitialSetupCompleted: false,
 	}
 	if err := cleanUser.Insert(0); err != nil {

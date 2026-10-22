@@ -331,6 +331,8 @@ func ImportToken(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	// 导入成功后同步更新 Redis 缓存，确保 key 立即可用
+	_ = model.CacheSetToken(cleanToken)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",

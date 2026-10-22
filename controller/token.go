@@ -261,6 +261,84 @@ func AddToken(c *gin.Context) {
 	})
 }
 
+// ImportToken 导入外部 API Key（系统迁移用）
+// 与 AddToken 逻辑一致，唯一区别：key 由外部传入而非随机生成，user_id 由参数指定
+func ImportToken(c *gin.Context) {
+	type ImportTokenRequest struct {
+		UserId             int    `json:"user_id" binding:"required"`
+		Key                string `json:"key" binding:"required"`
+		Name               string `json:"name"`
+		RemainQuota        int    `json:"remain_quota"`
+		UnlimitedQuota     bool   `json:"unlimited_quota"`
+		ExpiredTime        int64  `json:"expired_time"`
+		ModelLimitsEnabled bool   `json:"model_limits_enabled"`
+		ModelLimits        string `json:"model_limits"`
+		AllowIps           *string `json:"allow_ips"`
+		Group              string `json:"group"`
+		CrossGroupRetry    bool   `json:"cross_group_retry"`
+	}
+	var req ImportTokenRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if len(req.Key) > 48 {
+		common.ApiErrorI18n(c, i18n.MsgTokenNameTooLong)
+		return
+	}
+	if len(req.Name) > 50 {
+		common.ApiErrorI18n(c, i18n.MsgTokenNameTooLong)
+		return
+	}
+	// 检查目标用户是否存在
+	if _, err := model.GetUserById(req.UserId, false); err != nil {
+		common.ApiErrorMsg(c, "用户不存在")
+		return
+	}
+	// 检查 key 是否已存在（缓存可能返回零值对象，需判断 Id > 0）
+	existing, _ := model.GetTokenByKey(req.Key, false)
+	if existing != nil && existing.Id > 0 {
+		c.JSON(http.StatusOK, gin.H{
+			"success": false,
+			"message": "该 API Key 已存在",
+		})
+		return
+	}
+	if !req.UnlimitedQuota && req.RemainQuota < 0 {
+		common.ApiErrorI18n(c, i18n.MsgTokenQuotaNegative)
+		return
+	}
+	if req.ExpiredTime == 0 {
+		req.ExpiredTime = -1 // 永不过期
+	}
+	cleanToken := model.Token{
+		UserId:             req.UserId,
+		Name:               req.Name,
+		Key:                req.Key,
+		CreatedTime:        common.GetTimestamp(),
+		AccessedTime:       common.GetTimestamp(),
+		ExpiredTime:        req.ExpiredTime,
+		RemainQuota:        req.RemainQuota,
+		UnlimitedQuota:     req.UnlimitedQuota,
+		ModelLimitsEnabled: req.ModelLimitsEnabled,
+		ModelLimits:        req.ModelLimits,
+		AllowIps:           req.AllowIps,
+		Group:              req.Group,
+		CrossGroupRetry:    req.CrossGroupRetry,
+	}
+	cleanToken.SyncModelLimits()
+	if err := cleanToken.Insert(); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	// 导入成功后同步更新 Redis 缓存，确保 key 立即可用
+	_ = model.CacheSetToken(cleanToken)
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "",
+	})
+}
+
 func DeleteToken(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
 	userId := c.GetInt("id")

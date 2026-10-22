@@ -8,6 +8,13 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 )
 
+func CacheSetToken(token Token) error {
+	if !common.RedisEnabled {
+		return nil
+	}
+	return cacheSetToken(token)
+}
+
 func cacheSetToken(token Token) error {
 	key := common.GenerateHMAC(token.Key)
 	token.Clean()

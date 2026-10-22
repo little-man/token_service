@@ -295,9 +295,9 @@ func ImportToken(c *gin.Context) {
 		common.ApiErrorMsg(c, "用户不存在")
 		return
 	}
-	// 检查 key 是否已存在
+	// 检查 key 是否已存在（缓存可能返回零值对象，需判断 Id > 0）
 	existing, _ := model.GetTokenByKey(req.Key, false)
-	if existing != nil {
+	if existing != nil && existing.Id > 0 {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
 			"message": "该 API Key 已存在",

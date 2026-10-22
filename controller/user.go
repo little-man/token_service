@@ -1887,11 +1887,12 @@ func CreateUser(c *gin.Context) {
 			model.UpsertUserTags(tags)
 		}
 	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"success": true,
-		"message": "",
-	})
+		cleanUser.Password = ""
+		c.JSON(http.StatusOK, gin.H{
+			"success": true,
+			"message": "",
+			"user":    cleanUser,
+		})
 	return
 }
 

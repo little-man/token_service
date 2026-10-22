@@ -776,8 +776,12 @@ func (user *User) Insert(inviterId int) error {
 			return err
 		}
 	}
-	user.Quota = common.QuotaForNewUser
-	user.GiftQuota = common.QuotaForNewUser
+	if user.Quota <= 0 {
+		user.Quota = common.QuotaForNewUser
+	}
+	if user.GiftQuota <= 0 {
+		user.GiftQuota = common.QuotaForNewUser
+	}
 	//user.SetAccessToken(common.GetUUID())
 	user.EnsureAffCode()
 
@@ -852,8 +856,12 @@ func (user *User) InsertWithTx(tx *gorm.DB, inviterId int) error {
 			return err
 		}
 	}
-	user.Quota = common.QuotaForNewUser
-	user.GiftQuota = common.QuotaForNewUser
+	if user.Quota <= 0 {
+		user.Quota = common.QuotaForNewUser
+	}
+	if user.GiftQuota <= 0 {
+		user.GiftQuota = common.QuotaForNewUser
+	}
 	user.EnsureAffCode()
 
 	// 初始化用户设置

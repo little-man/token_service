@@ -62,7 +62,7 @@ func relayASRAsyncSubmit(c *gin.Context, waitForResult bool) {
 	// 支持 JSON body 与 multipart 表单两种提交方式
 	submitReq := &dto.ASRTaskSubmitRequest{}
 	if err := common.UnmarshalBodyReusable(c, submitReq); err != nil {
-		tokenFactoryError = types.NewError(err, types.ErrorCodeInvalidRequest, types.ErrOptionWithSkipRetry())
+		tokenFactoryError = types.NewErrorWithStatusCode(err, types.ErrorCodeInvalidRequest, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
 		return
 	}
 	if strings.TrimSpace(submitReq.Model) == "" {

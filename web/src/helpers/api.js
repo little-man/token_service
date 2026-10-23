@@ -311,11 +311,17 @@ export const buildApiPayload = (
   Object.entries(parameterMappings).forEach(([key, param]) => {
     const enabled = parameterEnabled[key];
     const value = inputs[param];
-    const hasValue = value !== undefined && value !== null;
+    if (!enabled) return;
+    if (value === undefined || value === null || value === '') return;
 
-    if (enabled && hasValue) {
-      payload[param] = value;
+    if (param === 'max_tokens' || param === 'seed') {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return;
+      payload[param] = num;
+      return;
     }
+
+    payload[param] = value;
   });
 
   return payload;

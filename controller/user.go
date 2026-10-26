@@ -365,7 +365,13 @@ func Register(c *gin.Context) {
 			common.ApiErrorI18n(c, i18n.MsgUserEmailVerificationRequired)
 			return
 		}
-		if !common.VerifyCodeWithKey(req.Email, req.VerificationCode, common.EmailVerificationPurpose) {
+		ok, err := common.VerifyAndConsumeCodeWithKey(req.Email, req.VerificationCode, common.EmailVerificationPurpose)
+		if err != nil {
+			common.SysError("failed to verify email verification code: " + err.Error())
+			common.ApiErrorI18n(c, i18n.MsgRetryLater)
+			return
+		}
+		if !ok {
 			common.ApiErrorI18n(c, i18n.MsgUserVerificationCodeError)
 			return
 		}
@@ -2258,9 +2264,15 @@ func EmailBind(c *gin.Context) {
 		common.ApiError(c, errors.New("invalid request body"))
 		return
 	}
-	email := req.Email
-	code := req.Code
-	if !common.VerifyCodeWithKey(email, code, common.EmailVerificationPurpose) {
+	email := strings.TrimSpace(req.Email)
+	code := strings.TrimSpace(req.Code)
+	ok, err := common.VerifyAndConsumeCodeWithKey(email, code, common.EmailVerificationPurpose)
+	if err != nil {
+		common.SysError("failed to verify email bind code: " + err.Error())
+		common.ApiErrorI18n(c, i18n.MsgRetryLater)
+		return
+	}
+	if !ok {
 		common.ApiErrorI18n(c, i18n.MsgUserVerificationCodeError)
 		return
 	}
@@ -2269,7 +2281,7 @@ func EmailBind(c *gin.Context) {
 	user := model.User{
 		Id: id.(int),
 	}
-	err := user.FillUserById()
+	err = user.FillUserById()
 	if err != nil {
 		common.ApiError(c, err)
 		return

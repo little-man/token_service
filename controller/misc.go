@@ -393,7 +393,7 @@ func GetHomePageContent(c *gin.Context) {
 }
 
 func SendEmailVerification(c *gin.Context) {
-	email := c.Query("email")
+	email := strings.TrimSpace(c.Query("email"))
 	if err := common.Validate.Var(email, "required,email"); err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
@@ -446,7 +446,14 @@ func SendEmailVerification(c *gin.Context) {
 		return
 	}
 	code := common.GenerateVerificationCode(6)
-	common.RegisterVerificationCodeWithKey(email, code, common.EmailVerificationPurpose)
+	if err := common.RegisterVerificationCodeWithKey(email, code, common.EmailVerificationPurpose); err != nil {
+		common.SysError("failed to store email verification code: " + err.Error())
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"success": false,
+			"message": "Failed to send verification code, please try again later",
+		})
+		return
+	}
 	subject := fmt.Sprintf("%s邮箱验证邮件", common.SystemName)
 	content := fmt.Sprintf("<p>您好，你正在进行%s邮箱验证。</p>"+
 		"<p>您的验证码为: <strong>%s</strong></p>"+
@@ -474,7 +481,14 @@ func SendPasswordResetEmail(c *gin.Context) {
 	}
 	if model.IsEmailAlreadyTaken(email) {
 		code := common.GenerateVerificationCode(0)
-		common.RegisterVerificationCodeWithKey(email, code, common.PasswordResetPurpose)
+		if err := common.RegisterVerificationCodeWithKey(email, code, common.PasswordResetPurpose); err != nil {
+			logger.LogError(c.Request.Context(), fmt.Sprintf("failed to store password reset token for %s: %s", email, err.Error()))
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"message": "服务暂时不可用，请稍后重试",
+			})
+			return
+		}
 		link := fmt.Sprintf("%s/user/reset?email=%s&token=%s", system_setting.ServerAddress, email, code)
 		subject := fmt.Sprintf("%s密码重置", common.SystemName)
 		content := fmt.Sprintf("<p>您好，你正在进行%s密码重置。</p>"+
@@ -535,7 +549,11 @@ func SendPasswordResetEmailCode(c *gin.Context) {
 	}
 	if model.IsEmailAlreadyTaken(email) {
 		code := common.GenerateNumericVerificationCode(6)
-		common.RegisterVerificationCodeWithKey(email, code, common.PasswordResetEmailCodePurpose)
+		if err := common.RegisterVerificationCodeWithKey(email, code, common.PasswordResetEmailCodePurpose); err != nil {
+			logger.LogError(c.Request.Context(), fmt.Sprintf("failed to store password reset email code for %s: %s", email, err.Error()))
+			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "服务暂时不可用，请稍后重试"})
+			return
+		}
 		subject := fmt.Sprintf("%s密码重置验证码", common.SystemName)
 		content := fmt.Sprintf("<p>您好，您正在进行%s密码重置。</p>"+
 			"<p>您的验证码为: <strong>%s</strong></p>"+
@@ -575,7 +593,13 @@ func ResetPasswordByEmailCode(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"success": false, "message": "请输入 6 位邮箱验证码"})
 		return
 	}
-	if !common.VerifyCodeWithKey(req.Email, req.VerificationCode, common.PasswordResetEmailCodePurpose) {
+	ok, err := common.VerifyAndConsumeCodeWithKey(req.Email, req.VerificationCode, common.PasswordResetEmailCodePurpose)
+	if err != nil {
+		common.SysError("failed to verify password reset email code: " + err.Error())
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "服务暂时不可用，请稍后重试"})
+		return
+	}
+	if !ok {
 		c.JSON(http.StatusOK, gin.H{"success": false, "message": "验证码错误或已过期"})
 		return
 	}
@@ -595,7 +619,6 @@ func ResetPasswordByEmailCode(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	common.DeleteKey(req.Email, common.PasswordResetEmailCodePurpose)
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }
 
@@ -614,7 +637,16 @@ func ResetPassword(c *gin.Context) {
 		})
 		return
 	}
-	if !common.VerifyCodeWithKey(req.Email, req.Token, common.PasswordResetPurpose) {
+	ok, err := common.VerifyAndConsumeCodeWithKey(req.Email, req.Token, common.PasswordResetPurpose)
+	if err != nil {
+		common.SysError("failed to verify password reset token: " + err.Error())
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"success": false,
+			"message": "服务暂时不可用，请稍后重试",
+		})
+		return
+	}
+	if !ok {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
 			"message": "重置链接非法或已过期",
@@ -627,7 +659,6 @@ func ResetPassword(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	common.DeleteKey(req.Email, common.PasswordResetPurpose)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",

@@ -1,12 +1,16 @@
 package common
 
 import (
+	"context"
 	"crypto/rand"
+	"crypto/subtle"
+	"fmt"
 	"math/big"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
 )
 
@@ -21,10 +25,21 @@ const (
 	PasswordResetEmailCodePurpose = "rec" // 忘记密码：邮箱 6 位数字验证码（与链接重置 token 区分）
 )
 
-var verificationMutex sync.Mutex
-var verificationMap map[string]verificationValue
-var verificationMapMaxSize = 10
-var VerificationValidMinutes = 10
+var (
+	verificationMutex        sync.Mutex
+	verificationMap          map[string]verificationValue
+	verificationMapMaxSize   = 10000
+	VerificationValidMinutes = 10
+	verificationRedisTimeout = 3 * time.Second
+)
+
+var verifyAndConsumeCodeScript = redis.NewScript(`
+local v = redis.call('GET', KEYS[1])
+if not v then return 0 end
+if v ~= ARGV[1] then return -1 end
+redis.call('DEL', KEYS[1])
+return 1
+`)
 
 func GenerateVerificationCode(length int) string {
 	code := uuid.New().String()
@@ -53,42 +68,124 @@ func GenerateNumericVerificationCode(length int) string {
 	return string(digits)
 }
 
-func RegisterVerificationCodeWithKey(key string, code string, purpose string) {
+func VerificationCodeKey(purpose, email string) string {
+	return "email:code:" + purpose + ":" + strings.TrimSpace(email)
+}
+
+func verificationDebug(format string, args ...any) {
+	if !DebugEnabled {
+		return
+	}
+	SysLog(fmt.Sprintf("[verif] "+format, args...))
+}
+
+var verificationBackendLogged sync.Once
+
+func verificationRedisOn() bool {
+	on := RedisEnabled && RDB != nil
+	verificationBackendLogged.Do(func() {
+		if on {
+			verificationDebug("backend=redis")
+		} else {
+			verificationDebug("backend=memory (fallback; multi-replica deployments will fail randomly)")
+		}
+	})
+	return on
+}
+
+func RegisterVerificationCodeWithKey(key string, code string, purpose string) error {
+	full := VerificationCodeKey(purpose, key)
+	expire := time.Duration(VerificationValidMinutes) * time.Minute
+
+	if verificationRedisOn() {
+		ctx, cancel := context.WithTimeout(context.Background(), verificationRedisTimeout)
+		defer cancel()
+		if err := RDB.Set(ctx, full, code, expire).Err(); err != nil {
+			verificationDebug("store purpose=%s email=%s backend=redis error=%v", purpose, MaskEmail(key), err)
+			return fmt.Errorf("store verification code: %w", err)
+		}
+		verificationDebug("store purpose=%s email=%s backend=redis ttl=%v", purpose, MaskEmail(key), expire)
+		return nil
+	}
+
 	verificationMutex.Lock()
 	defer verificationMutex.Unlock()
-	verificationMap[purpose+key] = verificationValue{
+	verificationMap[full] = verificationValue{
 		code: code,
 		time: time.Now(),
 	}
-	if len(verificationMap) > verificationMapMaxSize {
-		removeExpiredPairs()
-	}
+	evictVerificationPairs()
+	verificationDebug("store purpose=%s email=%s backend=memory ttl=%v", purpose, MaskEmail(key), expire)
+	return nil
 }
 
-func VerifyCodeWithKey(key string, code string, purpose string) bool {
+func VerifyAndConsumeCodeWithKey(key string, code string, purpose string) (bool, error) {
+	full := VerificationCodeKey(purpose, key)
+	code = strings.TrimSpace(code)
+
+	if verificationRedisOn() {
+		ctx, cancel := context.WithTimeout(context.Background(), verificationRedisTimeout)
+		defer cancel()
+		res, err := verifyAndConsumeCodeScript.Run(ctx, RDB, []string{full}, code).Int()
+		if err != nil {
+			verificationDebug("verify purpose=%s email=%s backend=redis error=%v", purpose, MaskEmail(key), err)
+			return false, fmt.Errorf("verify verification code: %w", err)
+		}
+		switch res {
+		case 1:
+			verificationDebug("verify purpose=%s email=%s backend=redis result=consumed", purpose, MaskEmail(key))
+			return true, nil
+		case -1:
+			verificationDebug("verify purpose=%s email=%s backend=redis result=mismatch", purpose, MaskEmail(key))
+			return false, nil
+		default:
+			verificationDebug("verify purpose=%s email=%s backend=redis result=not_found", purpose, MaskEmail(key))
+			return false, nil
+		}
+	}
+
 	verificationMutex.Lock()
 	defer verificationMutex.Unlock()
-	value, okay := verificationMap[purpose+key]
-	now := time.Now()
-	if !okay || int(now.Sub(value.time).Seconds()) >= VerificationValidMinutes*60 {
-		return false
+	value, okay := verificationMap[full]
+	if !okay {
+		verificationDebug("verify purpose=%s email=%s backend=memory result=not_found", purpose, MaskEmail(key))
+		return false, nil
 	}
-	return code == value.code
+	if time.Since(value.time) >= time.Duration(VerificationValidMinutes)*time.Minute {
+		delete(verificationMap, full)
+		verificationDebug("verify purpose=%s email=%s backend=memory result=expired", purpose, MaskEmail(key))
+		return false, nil
+	}
+	if subtle.ConstantTimeCompare([]byte(value.code), []byte(code)) != 1 {
+		verificationDebug("verify purpose=%s email=%s backend=memory result=mismatch", purpose, MaskEmail(key))
+		return false, nil
+	}
+	delete(verificationMap, full)
+	verificationDebug("verify purpose=%s email=%s backend=memory result=consumed", purpose, MaskEmail(key))
+	return true, nil
 }
 
-func DeleteKey(key string, purpose string) {
-	verificationMutex.Lock()
-	defer verificationMutex.Unlock()
-	delete(verificationMap, purpose+key)
-}
-
-// no lock inside, so the caller must lock the verificationMap before calling!
-func removeExpiredPairs() {
+func evictVerificationPairs() {
+	if len(verificationMap) <= verificationMapMaxSize {
+		return
+	}
+	ttl := time.Duration(VerificationValidMinutes) * time.Minute
 	now := time.Now()
-	for key := range verificationMap {
-		if int(now.Sub(verificationMap[key].time).Seconds()) >= VerificationValidMinutes*60 {
+	for key, value := range verificationMap {
+		if now.Sub(value.time) >= ttl {
 			delete(verificationMap, key)
 		}
+	}
+	for len(verificationMap) > verificationMapMaxSize {
+		var oldestKey string
+		var oldestTime time.Time
+		for key, value := range verificationMap {
+			if oldestKey == "" || value.time.Before(oldestTime) {
+				oldestKey = key
+				oldestTime = value.time
+			}
+		}
+		delete(verificationMap, oldestKey)
 	}
 }
 

@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
-import React, { useEffect, useState, useContext, useRef, useMemo } from 'react';
+import React, { useEffect, useState,useContext, useRef, useMemo } from 'react';
 import {
   API,
   showError,
@@ -68,6 +68,7 @@ const EditTokenModal = (props) => {
   const [loading, setLoading] = useState(false);
   const isMobile = useIsMobile();
   const formApiRef = useRef(null);
+  const currentUserGroupRef = useRef('');
   const [models, setModels] = useState([]);
   const [groups, setGroups] = useState([]);
   const [expirationMode, setExpirationMode] = useState('never');
@@ -187,25 +188,42 @@ const EditTokenModal = (props) => {
   };
 
   const loadGroups = async () => {
-    let res = await API.get(`/api/user/self/groups`);
-    const { success, message, data } = res.data;
-    if (success) {
-      let localGroupOptions = Object.entries(data).map(([group, info]) => ({
-        label: info.desc,
-        value: group,
-        ratio: info.ratio,
-      }));
-      if (statusState?.status?.default_use_auto_group) {
-        if (localGroupOptions.some((group) => group.value === 'auto')) {
-          localGroupOptions.sort((a, b) => (a.value === 'auto' ? -1 : 1));
-        }
-      }
+    const [groupsRes, userRes] = await Promise.all([
+      API.get(`/api/user/self/groups`),
+      API.get(`/api/user/self`),
+    ]);
+    const { success, message, data } = groupsRes.data;
+    const userResponse = userRes.data;
+    if (success && userResponse.success) {
+      const userGroup = userResponse.data?.group || 'default';
+      currentUserGroupRef.current = userGroup;
+      // 原逻辑：展示用户所有可用分组；当前改为只展示用户所在分组。
+      // let localGroupOptions = Object.entries(data).map(([group, info]) => ({
+      //   label: info.desc,
+      //   value: group,
+      //   ratio: info.ratio,
+      // }));
+      const localGroupOptions = Object.entries(data)
+        .filter(([group]) => group === userGroup)
+        .map(([group, info]) => ({
+          label: info.desc,
+          value: group,
+          ratio: info.ratio,
+        }));
+      // 原 auto 分组排序逻辑保留，当前仅筛选出当前用户分组，通常不会命中。
+      // if (statusState?.status?.default_use_auto_group) {
+      //   if (localGroupOptions.some((group) => group.value === 'auto')) {
+      //     localGroupOptions.sort((a, b) => (a.value === 'auto' ? -1 : 1));
+      //   }
+      // }
       setGroups(localGroupOptions);
+      formApiRef.current?.setValue('group', userGroup);
+      // 原默认选择 auto 的逻辑保留：
       // if (statusState?.status?.default_use_auto_group && formApiRef.current) {
       //   formApiRef.current.setValue('group', 'auto');
       // }
     } else {
-      showError(t(message));
+      showError(t(message || userResponse.message));
     }
   };
 
@@ -228,6 +246,7 @@ const EditTokenModal = (props) => {
       data.remain_quota_amount = quotaToDisplayInputAmount(
         data.remain_quota || 0,
       );
+      data.group = currentUserGroupRef.current || data.group;
       if (formApiRef.current) {
         formApiRef.current.setValues({ ...getInitValues(), ...data });
       }
@@ -282,6 +301,10 @@ const EditTokenModal = (props) => {
   };
 
   const submit = async (values) => {
+    if (!currentUserGroupRef.current) {
+      showError(t('加载分组失败'));
+      return;
+    }
     setLoading(true);
     if (isEdit) {
       let {
@@ -290,6 +313,7 @@ const EditTokenModal = (props) => {
         remain_quota_amount: _rqa,
         ...localInputs
       } = values;
+      localInputs.group = currentUserGroupRef.current || localInputs.group;
       localInputs.remain_quota = resolveRemainQuota(values);
       const expiredTimeResult = normalizeExpiredTime(
         expired_time_date ?? localInputs.expired_time,
@@ -331,6 +355,7 @@ const EditTokenModal = (props) => {
           remain_quota_amount: _rqa,
           ...localInputs
         } = values;
+        localInputs.group = currentUserGroupRef.current || localInputs.group;
         const baseName =
           values.name.trim() === '' ? 'default' : values.name.trim();
         if (i !== 0 || values.name.trim() === '') {
@@ -465,7 +490,6 @@ const EditTokenModal = (props) => {
                         placeholder={t('令牌分组，默认为用户的分组')}
                         optionList={groups}
                         renderOptionItem={renderGroupOption}
-                        showClear
                         style={{ width: '100%' }}
                       />
                     ) : (

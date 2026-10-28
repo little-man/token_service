@@ -955,8 +955,6 @@ func applyLogTypesFilter(tx *gorm.DB, logTypes []int) *gorm.DB {
 	return tx.Where("logs.type IN ?", logTypes)
 }
 
-// logContainsPattern builds a substring pattern while treating user-provided
-// LIKE wildcard characters as literal text.
 func logContainsPattern(value string) string {
 	value = strings.ReplaceAll(value, "!", "!!")
 	value = strings.ReplaceAll(value, "%", "!%")

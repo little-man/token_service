@@ -955,6 +955,13 @@ func applyLogTypesFilter(tx *gorm.DB, logTypes []int) *gorm.DB {
 	return tx.Where("logs.type IN ?", logTypes)
 }
 
+func logContainsPattern(value string) string {
+	value = strings.ReplaceAll(value, "!", "!!")
+	value = strings.ReplaceAll(value, "%", "!%")
+	value = strings.ReplaceAll(value, "_", "!_")
+	return "%" + value + "%"
+}
+
 func GetAllLogs(logTypes []int, startTimestamp int64, endTimestamp int64, modelName string, username string, tokenName string, startIdx int, num int, channel int, group string, requestId string, includeRawBillingLogs bool) (logs []*Log, total int64, err error) {
 	tx := LOG_DB
 	tx = applyLogTypesFilter(tx, logTypes)
@@ -964,10 +971,10 @@ func GetAllLogs(logTypes []int, startTimestamp int64, endTimestamp int64, modelN
 		tx = tx.Where("logs.model_name like ?", modelName)
 	}
 	if username != "" {
-		tx = tx.Where("logs.username = ?", username)
+		tx = tx.Where("logs.username LIKE ? ESCAPE '!'", logContainsPattern(username))
 	}
 	if tokenName != "" {
-		tx = tx.Where("logs.token_name = ?", tokenName)
+		tx = tx.Where("logs.token_name LIKE ? ESCAPE '!'", logContainsPattern(tokenName))
 	}
 	if requestId != "" {
 		tx = tx.Where("logs.request_id = ?", requestId)
@@ -982,7 +989,7 @@ func GetAllLogs(logTypes []int, startTimestamp int64, endTimestamp int64, modelN
 		tx = tx.Where("logs.channel_id = ?", channel)
 	}
 	if group != "" {
-		tx = tx.Where("logs."+logGroupCol+" = ?", group)
+		tx = tx.Where("logs."+logGroupCol+" LIKE ? ESCAPE '!'", logContainsPattern(group))
 	}
 	err = tx.Model(&Log{}).Count(&total).Error
 	if err != nil {
@@ -1030,7 +1037,7 @@ func GetUserLogs(userId int, logTypes []int, startTimestamp int64, endTimestamp 
 		tx = tx.Where("logs.model_name LIKE ? ESCAPE '!'", modelNamePattern)
 	}
 	if tokenName != "" {
-		tx = tx.Where("logs.token_name = ?", tokenName)
+		tx = tx.Where("logs.token_name LIKE ? ESCAPE '!'", logContainsPattern(tokenName))
 	}
 	if requestId != "" {
 		tx = tx.Where("logs.request_id = ?", requestId)
@@ -1042,7 +1049,7 @@ func GetUserLogs(userId int, logTypes []int, startTimestamp int64, endTimestamp 
 		tx = tx.Where("logs.created_at <= ?", endTimestamp)
 	}
 	if group != "" {
-		tx = tx.Where("logs."+logGroupCol+" = ?", group)
+		tx = tx.Where("logs."+logGroupCol+" LIKE ? ESCAPE '!'", logContainsPattern(group))
 	}
 	err = tx.Model(&Log{}).Limit(logSearchCountLimit).Count(&total).Error
 	if err != nil {
@@ -1141,19 +1148,26 @@ func accumulateLogConsumeDisplayStat(rows []logConsumeQuotaRow, stat *Stat) {
 	)
 }
 
-func SumUsedQuota(logType int, startTimestamp int64, endTimestamp int64, modelName string, username string, tokenName string, channel int, group string) (stat Stat, err error) {
+func SumUsedQuota(logType int, startTimestamp int64, endTimestamp int64, modelName string, username string, tokenName string, channel int, group string, fuzzyUsername bool) (stat Stat, err error) {
 	quotaListQuery := LOG_DB.Table("logs").Select("quota, other, model_name")
 	rpmTpmQuery := LOG_DB.Table("logs").Select("count(*) rpm, COALESCE(sum(prompt_tokens), 0) + COALESCE(sum(completion_tokens), 0) tpm")
 	quotaListQuery = applyBillingLogVisibility(quotaListQuery, false)
 	rpmTpmQuery = applyBillingLogVisibility(rpmTpmQuery, false)
 
 	if username != "" {
-		quotaListQuery = quotaListQuery.Where("username = ?", username)
-		rpmTpmQuery = rpmTpmQuery.Where("username = ?", username)
+		if fuzzyUsername {
+			usernamePattern := logContainsPattern(username)
+			quotaListQuery = quotaListQuery.Where("username LIKE ? ESCAPE '!'", usernamePattern)
+			rpmTpmQuery = rpmTpmQuery.Where("username LIKE ? ESCAPE '!'", usernamePattern)
+		} else {
+			quotaListQuery = quotaListQuery.Where("username = ?", username)
+			rpmTpmQuery = rpmTpmQuery.Where("username = ?", username)
+		}
 	}
 	if tokenName != "" {
-		quotaListQuery = quotaListQuery.Where("token_name = ?", tokenName)
-		rpmTpmQuery = rpmTpmQuery.Where("token_name = ?", tokenName)
+		tokenNamePattern := logContainsPattern(tokenName)
+		quotaListQuery = quotaListQuery.Where("token_name LIKE ? ESCAPE '!'", tokenNamePattern)
+		rpmTpmQuery = rpmTpmQuery.Where("token_name LIKE ? ESCAPE '!'", tokenNamePattern)
 	}
 	if startTimestamp != 0 {
 		quotaListQuery = quotaListQuery.Where("created_at >= ?", startTimestamp)
@@ -1176,8 +1190,9 @@ func SumUsedQuota(logType int, startTimestamp int64, endTimestamp int64, modelNa
 		rpmTpmQuery = rpmTpmQuery.Where("channel_id = ?", channel)
 	}
 	if group != "" {
-		quotaListQuery = quotaListQuery.Where(logGroupCol+" = ?", group)
-		rpmTpmQuery = rpmTpmQuery.Where(logGroupCol+" = ?", group)
+		groupPattern := logContainsPattern(group)
+		quotaListQuery = quotaListQuery.Where(logGroupCol+" LIKE ? ESCAPE '!'", groupPattern)
+		rpmTpmQuery = rpmTpmQuery.Where(logGroupCol+" LIKE ? ESCAPE '!'", groupPattern)
 	}
 
 	quotaListQuery = quotaListQuery.Where("type = ?", LogTypeConsume)

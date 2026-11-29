@@ -116,26 +116,26 @@ type upstreamResult struct {
 }
 
 type pricingChannelItem struct {
-	ChannelID            int                        `json:"channel_id"`
-	QuotaType            int                        `json:"quota_type"`
-	ModelRatio           float64                    `json:"model_ratio"`
-	ModelPrice           float64                    `json:"model_price"`
-	CompletionRatio      float64                    `json:"completion_ratio"`
-	CacheRatio           float64                    `json:"cache_ratio"`
-	CreateCacheRatio     float64                    `json:"create_cache_ratio"`
+	ChannelID          int                              `json:"channel_id"`
+	QuotaType          int                              `json:"quota_type"`
+	ModelRatio         float64                          `json:"model_ratio"`
+	ModelPrice         float64                          `json:"model_price"`
+	CompletionRatio    float64                          `json:"completion_ratio"`
+	CacheRatio         float64                          `json:"cache_ratio"`
+	CreateCacheRatio   float64                          `json:"create_cache_ratio"`
 	RequestTierPricing ratio_setting.RequestTierPricing `json:"request_tier_pricing"`
 }
 
 type pricingItem struct {
-	ModelName            string                     `json:"model_name"`
-	QuotaType            int                        `json:"quota_type"`
-	ModelRatio           float64                    `json:"model_ratio"`
-	ModelPrice           float64                    `json:"model_price"`
-	CompletionRatio      float64                    `json:"completion_ratio"`
-	CacheRatio           float64                    `json:"cache_ratio"`
-	CreateCacheRatio     float64                    `json:"create_cache_ratio"`
+	ModelName          string                           `json:"model_name"`
+	QuotaType          int                              `json:"quota_type"`
+	ModelRatio         float64                          `json:"model_ratio"`
+	ModelPrice         float64                          `json:"model_price"`
+	CompletionRatio    float64                          `json:"completion_ratio"`
+	CacheRatio         float64                          `json:"cache_ratio"`
+	CreateCacheRatio   float64                          `json:"create_cache_ratio"`
 	RequestTierPricing ratio_setting.RequestTierPricing `json:"request_tier_pricing"`
-	ChannelList          []pricingChannelItem       `json:"channel_list"`
+	ChannelList        []pricingChannelItem             `json:"channel_list"`
 }
 
 func upstreamChannelIDForLocalChannel(channelID int) int {
@@ -727,11 +727,11 @@ func buildSupplierRatioSyncLocalMaps(supplierApplicationID int, ownedNorm map[st
 		cache[mn] = c0
 	}
 	return gin.H{
-		"model_ratio":                      mr,
-		"completion_ratio":                 cr,
-		"cache_ratio":                      cache,
-		"model_price":                      mp,
-		"model_request_tier_pricing":       map[string]ratio_setting.RequestTierPricing{},
+		"model_ratio":                        mr,
+		"completion_ratio":                   cr,
+		"cache_ratio":                        cache,
+		"model_price":                        mp,
+		"model_request_tier_pricing":         map[string]ratio_setting.RequestTierPricing{},
 		"channel_model_request_tier_pricing": map[string]map[string]ratio_setting.RequestTierPricing{},
 	}
 }

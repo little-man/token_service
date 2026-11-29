@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 燧弘华创
+ * Copyright (c) 2026 TokenBerth
  * Project: token-factory
  */
 
@@ -7,7 +7,7 @@ import React from 'react';
 import { Box, Network, FileCode2, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-// Adapted from the HonMaaS homepage: https://token-service.hon-maas.com/.
+// Adapted from the TokenBerth homepage: https://tokenberth.com/.
 export default function ReferenceStrip() {
   const { t } = useTranslation();
   return (

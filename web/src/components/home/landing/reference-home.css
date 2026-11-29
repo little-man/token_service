@@ -1,10 +1,10 @@
 /*
- * Copyright (c) 2026 燧弘华创
+ * Copyright (c) 2026 TokenBerth
  * Project: token-factory
  */
 
 /* =========================================================
-   燧弘华创 · HonMaaS 大模型服务网关 (Porcelain & Cobalt Pro Edition)
+   TokenBerth · TokenBerth 大模型服务网关 (Porcelain & Cobalt Pro Edition)
    嵌入 New API 导航栏与页尾之间使用
    100% 纯 CSS 3D · 左侧文案球体居中 · 右侧精工控制台 · 零 JS 依赖
    scoped 类前缀 hc-
@@ -589,7 +589,7 @@
 }
 
 /* =========================================================
-   右侧控制台卡片 (HonMaaS Dispatch Gateway)
+   右侧控制台卡片 (TokenBerth Dispatch Gateway)
    ========================================================= */
 .hc-console-card {
   position: relative;

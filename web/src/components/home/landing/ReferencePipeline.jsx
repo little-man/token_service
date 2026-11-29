@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 燧弘华创
+ * Copyright (c) 2026 TokenBerth
  * Project: token-factory
  */
 
@@ -37,7 +37,7 @@ export default function ReferencePipeline() {
             {t('从请求到流式输出一气呵成。')}
           </h2>
           <p id={id + '-description'}>
-            {t('统一接入 HonMaaS：聊天模型流式返回，视频模型异步生成。')}
+            {t('统一接入 TokenBerth：聊天模型流式返回，视频模型异步生成。')}
           </p>
         </div>
       </div>
@@ -89,7 +89,7 @@ export default function ReferencePipeline() {
           <div className='hc-flow-node hc-flow-gateway'>
             <Network size={40} aria-hidden='true' />
             <span className='hc-flow-label'>{t('02 / 智能调度')}</span>
-            <strong>{t('HonMaaS 平台')}</strong>
+            <strong>{t('TokenBerth 平台')}</strong>
             <small>{t('负载均衡 · 自动容灾')}</small>
           </div>
           <div className='hc-flow-node hc-flow-stream'>

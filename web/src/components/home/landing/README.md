@@ -1,6 +1,6 @@
-# HonMaaS 首页组件
+# TokenBerth 首页组件
 
-基于 [new-api](https://github.com/QuantumNous/new-api)（[QuantumNous](https://github.com/QuantumNous)）的独立静态产品首页。已有上游文件保留原版权与许可证声明；本目录本次独立新增源码使用“Copyright (c) 2026 燧弘华创”版权头。参考来源说明及第三方品牌资源保持原有归属。
+基于 [new-api](https://github.com/QuantumNous/new-api)（[QuantumNous](https://github.com/QuantumNous)）的独立静态产品首页。已有上游文件保留原版权与许可证声明；本目录本次独立新增源码使用“Copyright (c) 2026 TokenBerth”版权头。参考来源说明及第三方品牌资源保持原有归属。
 
 | 组件                                      | 职责                                       |
 | ----------------------------------------- | ------------------------------------------ |
@@ -17,7 +17,7 @@
 
 ## 静态展示与接入地址
 
-模型介绍不请求模型列表接口。首页示例固定使用 `https://token-service-qy.hon-maas.com/v1`，cURL、Python、Node.js 由 `code-examples.js` 统一生成。控制台、令牌和操练场入口使用现有路由；主导航、公告与自定义首页仍由项目原有功能管理。
+模型介绍不请求模型列表接口。首页示例固定使用 `https://tokenberth.com/v1`，cURL、Python、Node.js 由 `code-examples.js` 统一生成。控制台、令牌和操练场入口使用现有路由；主导航、公告与自定义首页仍由项目原有功能管理。
 
 品牌资源位于 `web/public/brands/`，保留官方颜色与比例。页面在 CTA 后结束，没有独立 Footer。
 

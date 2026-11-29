@@ -1268,7 +1268,7 @@ const OtherSetting = ({ activeSection = 'system-info' }) => {
                   <Col span={12}>
                     <Form.Input
                       label={t('文档首页地址')}
-                      placeholder='https://tokenfactoryopen.com/'
+                      placeholder='https://tokenberth.com/'
                       field='DocsHomeUrl'
                       onChange={handleInputChange}
                     />

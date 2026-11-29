@@ -535,7 +535,7 @@ export default function UpstreamRatioSync(props) {
               } else if (isOfficialRatioPreset) {
                 merged[id] = OFFICIAL_RATIO_PRESET_ENDPOINT;
               } else if (isTokenFactoryOpen) {
-                merged[id] = 'tokenfactoryopen';
+                merged[id] = 'tokenberth';
               } else if (isOpenRouter) {
                 merged[id] = 'openrouter';
               } else {

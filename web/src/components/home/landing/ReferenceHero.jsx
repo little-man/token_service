@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 燧弘华创
+ * Copyright (c) 2026 TokenBerth
  * Project: token-factory
  */
 
@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { LandingDocsLink } from './LandingActions';
 
-// Adapted from the HonMaaS homepage: https://token-service.hon-maas.com/.
+// Adapted from the TokenBerth homepage: https://tokenberth.com/.
 export default function ReferenceHero({ systemName, docs }) {
   const { t } = useTranslation();
   const orbitGradient = useId();
@@ -121,7 +121,7 @@ export default function ReferenceHero({ systemName, docs }) {
         </div>
         <div className='hc-pill-badge'>
           <span className='hc-pill-dot' />
-          {systemName} · HonMaaS {t('大模型服务平台')}
+          {systemName} · TokenBerth {t('大模型服务平台')}
         </div>
         <h1>
           {t('国产前沿大模型')}
@@ -210,7 +210,7 @@ export default function ReferenceHero({ systemName, docs }) {
               <rect x='2' y='4' width='20' height='6' rx='2' />
               <rect x='2' y='14' width='20' height='6' rx='2' />
             </svg>{' '}
-            {t('HonMaaS 平台')}{' '}
+            {t('TokenBerth 平台')}{' '}
           </div>
           <div className='hc-console-status'>
             <span

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 燧弘华创
+ * Copyright (c) 2026 TokenBerth
  * Project: token-factory
  */
 
@@ -7,7 +7,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
-// Adapted from the HonMaaS homepage: https://token-service.hon-maas.com/.
+// Adapted from the TokenBerth homepage: https://tokenberth.com/.
 export default function ReferenceCallToAction() {
   const { t } = useTranslation();
   return (
@@ -15,7 +15,7 @@ export default function ReferenceCallToAction() {
       <div className='hc-finalbox'>
         <div>
           <div className='hc-eyebrow' style={{ marginBottom: '16px' }}>
-            {t('HonMaaS 模型聚合')}
+            {t('TokenBerth 模型聚合')}
           </div>
           <h2>
             {t('让大模型接入与落地，')}

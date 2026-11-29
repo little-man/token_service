@@ -161,7 +161,7 @@ export default function SettingsPaymentGatewayAntom(props) {
       props.options.ServerAddress || '',
     );
     const isOpenSite =
-      /^https?:\/\/(www\.)?tokenfactoryopen\.com$/i.test(fromSetting);
+      /^https?:\/\/(www\.)?tokenberth\.com$/i.test(fromSetting);
     if (fromSetting && !isOpenSite) {
       return fromSetting;
     }
@@ -199,7 +199,7 @@ export default function SettingsPaymentGatewayAntom(props) {
           <Banner
             type='warning'
             description={t(
-              '地址为本平台域名 + /api/antom/notify（取自基础设置的服务器地址；若仍是 tokenfactoryopen.com 则用当前站点）。私钥与公钥只回显首尾，中间省略；不改动保存不会覆盖。',
+              '地址为本平台域名 + /api/antom/notify（取自基础设置的服务器地址；若仍是 tokenberth.com 则用当前站点）。私钥与公钥只回显首尾，中间省略；不改动保存不会覆盖。',
             )}
           />
           <Row gutter={{ xs: 8, sm: 16, md: 24, lg: 24, xl: 24, xxl: 24 }}>

@@ -35,7 +35,7 @@ const defaults = {
   [KEYS.policy]: 'off',
   [KEYS.users]: '',
   [KEYS.type]: 'text',
-  [KEYS.text]: 'TokenFactory',
+  [KEYS.text]: 'TokenBerth',
   [KEYS.logo]: '',
   [KEYS.position]: 'bottom-right',
   [KEYS.scale]: '12',

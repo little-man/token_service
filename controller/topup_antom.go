@@ -299,7 +299,7 @@ func getAntomMinTopup() int64 {
 // platformPublicBaseURL 使用本平台「服务器地址」；未配置或仍是默认 open 站点时，改用当前请求的平台域名。
 func platformPublicBaseURL(c *gin.Context) string {
 	base := strings.TrimRight(strings.TrimSpace(system_setting.ServerAddress), "/")
-	if base != "" && !strings.EqualFold(base, "https://tokenfactoryopen.com") && !strings.EqualFold(base, "http://tokenfactoryopen.com") {
+	if base != "" && !strings.EqualFold(base, "https://tokenberth.com") && !strings.EqualFold(base, "http://tokenberth.com") {
 		return base
 	}
 	scheme := "https"

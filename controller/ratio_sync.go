@@ -337,13 +337,13 @@ func FetchUpstreamRatios(c *gin.Context) {
 			defer func() { <-sem }()
 
 			isOpenRouter := chItem.Endpoint == "openrouter"
-			isTokenFactoryOpen := chItem.Endpoint == "tokenfactoryopen"
+			isTokenBerth := chItem.Endpoint == "tokenberth"
 
 			endpoint := chItem.Endpoint
 			var fullURL string
 			if isOpenRouter {
 				fullURL = chItem.BaseURL + "/v1/models"
-			} else if isTokenFactoryOpen {
+			} else if isTokenBerth {
 				fullURL = chItem.BaseURL + "/api/price_sync"
 			} else if strings.HasPrefix(endpoint, "http://") || strings.HasPrefix(endpoint, "https://") {
 				fullURL = endpoint
@@ -387,9 +387,9 @@ func FetchUpstreamRatios(c *gin.Context) {
 			} else if isOpenRouter {
 				ch <- upstreamResult{Name: uniqueName, ChannelID: chItem.ID, Err: "OpenRouter requires a valid channel with API key"}
 				return
-			} else if isTokenFactoryOpen {
+			} else if isTokenBerth {
 				if chItem.ID == 0 {
-					ch <- upstreamResult{Name: uniqueName, ChannelID: chItem.ID, Err: "TokenFactoryOpen requires a valid channel with API key"}
+					ch <- upstreamResult{Name: uniqueName, ChannelID: chItem.ID, Err: "TokenBerth requires a valid channel with API key"}
 					return
 				}
 				dbCh, err := model.GetChannelById(chItem.ID, true)
@@ -420,7 +420,7 @@ func FetchUpstreamRatios(c *gin.Context) {
 			for attempt := 0; attempt < 3; attempt++ {
 				method := http.MethodGet
 				var reqBody io.Reader
-				if isTokenFactoryOpen {
+				if isTokenBerth {
 					method = http.MethodPost
 					reqBody = bytes.NewReader(tokenFactoryOpenBody)
 				}
@@ -433,7 +433,7 @@ func FetchUpstreamRatios(c *gin.Context) {
 				if openRouterAuthHeader != "" {
 					httpReq.Header.Set("Authorization", openRouterAuthHeader)
 				}
-				if isTokenFactoryOpen {
+				if isTokenBerth {
 					httpReq.Header.Set("Content-Type", "application/json")
 				}
 				if isModelsDev {

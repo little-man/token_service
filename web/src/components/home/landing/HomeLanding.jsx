@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 燧弘华创
+ * Copyright (c) 2026 TokenBerth
  * Project: token-factory
  */
 
@@ -47,7 +47,7 @@ export default function HomeLanding() {
         </HomeMotionRegion>
         <HomeMotionRegion reveal>
           <HomeQuickStart
-            serverAddress='https://token-service-qy.hon-maas.com/v1'
+            serverAddress='https://tokenberth.com/v1'
             docs={docs}
           />
         </HomeMotionRegion>

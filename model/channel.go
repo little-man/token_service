@@ -32,8 +32,8 @@ type Channel struct {
 	Name               string  `json:"name" gorm:"index"`
 	CreatedTime        int64   `json:"created_time" gorm:"bigint"`
 	UpdatedTime        int64   `json:"updated_time" gorm:"bigint"` // 渠道配置最近一次修改时间（Unix 秒级时间戳）
-	TestTime           int64   `json:"test_time" gorm:"bigint"`   // 最近一次渠道测试时间（Unix 秒级时间戳）
-	ResponseTime       int     `json:"response_time"`           // 最近一次渠道测试响应耗时（毫秒）
+	TestTime           int64   `json:"test_time" gorm:"bigint"`    // 最近一次渠道测试时间（Unix 秒级时间戳）
+	ResponseTime       int     `json:"response_time"`              // 最近一次渠道测试响应耗时（毫秒）
 	BaseURL            *string `json:"base_url" gorm:"column:base_url;default:''"`
 	Other              string  `json:"other"`
 	Balance            float64 `json:"balance"` // 剩余额度（美元计价展示）；同步/手动写入；计费扣减与 used_quota 同步累加

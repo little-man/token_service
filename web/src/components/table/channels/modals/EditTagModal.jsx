@@ -168,7 +168,11 @@ const EditTagModal = (props) => {
   const fetchModels = async () => {
     try {
       let res = await API.get(`/api/channel/models`);
-      let localModelOptions = res.data.data.map((model) => ({
+      if (!res?.data?.success) {
+        showError(res?.data?.message || t('获取模型列表失败'));
+        return;
+      }
+      let localModelOptions = (res.data.data || []).map((model) => ({
         label: model.id,
         value: model.id,
       }));
@@ -181,11 +185,15 @@ const EditTagModal = (props) => {
   const fetchGroups = async () => {
     try {
       let res = await API.get(`/api/group/`);
+      if (res !== undefined && !res.data?.success) {
+        showError(res.data?.message || t('获取组列表失败'));
+        return;
+      }
       if (res === undefined) {
         return;
       }
       setGroupOptions(
-        res.data.data.map((group) => ({
+        (res.data.data || []).map((group) => ({
           label: group,
           value: group,
         })),

@@ -155,7 +155,7 @@ func GetAllChannels(c *gin.Context) {
 			common.ApiError(c, err)
 			return
 		}
-		order := "priority desc"
+		order := "id desc"
 		if idSort {
 			order = "id desc"
 		}
@@ -230,7 +230,7 @@ func GetAllChannels(c *gin.Context) {
 
 		baseQuery.Count(&total)
 
-		order := "priority desc"
+		order := "id desc"
 		if idSort {
 			order = "id desc"
 		}

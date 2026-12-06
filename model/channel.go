@@ -281,7 +281,7 @@ func (channel *Channel) SaveWithoutKey() error {
 func GetAllChannels(startIdx int, num int, selectAll bool, idSort bool) ([]*Channel, error) {
 	var channels []*Channel
 	var err error
-	order := "priority desc"
+	order := "id desc"
 	if idSort {
 		order = "id desc"
 	}
@@ -479,7 +479,7 @@ func ParseSupplierChannelIDFilter(raw string) (int, error) {
 
 func GetChannelsByTag(tag string, idSort bool, selectAll bool) ([]*Channel, error) {
 	var channels []*Channel
-	order := "priority desc"
+	order := "id desc"
 	if idSort {
 		order = "id desc"
 	}
@@ -506,7 +506,7 @@ func SearchChannels(keyword string, group string, model string, routeSlug string
 		baseURLCol = `"base_url"`
 	}
 
-	order := "priority desc"
+	order := "id desc"
 	if idSort {
 		order = "id desc"
 	}
@@ -1420,7 +1420,7 @@ func SearchTags(keyword string, group string, model string, routeSlug string, id
 		baseURLCol = `"base_url"`
 	}
 
-	order := "priority desc"
+	order := "id desc"
 	if idSort {
 		order = "id desc"
 	}
@@ -1607,7 +1607,7 @@ func CountAllTags() (int64, error) {
 // Get channels of specified type with pagination
 func GetChannelsByType(startIdx int, num int, idSort bool, channelType int) ([]*Channel, error) {
 	var channels []*Channel
-	order := "priority desc"
+	order := "id desc"
 	if idSort {
 		order = "id desc"
 	}

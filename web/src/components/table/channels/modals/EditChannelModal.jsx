@@ -1536,11 +1536,7 @@ const EditChannelModal = (props) => {
   const fetchModels = async () => {
     try {
       let res = await API.get(`/api/channel/models`);
-      if (!res?.data?.success) {
-        showError(res?.data?.message || t('获取模型列表失败'));
-        return;
-      }
-      const localModelOptions = (res.data.data || []).map((model) => {
+      const localModelOptions = res.data.data.map((model) => {
         const id = (model.id || '').trim();
         return {
           key: id,
@@ -1549,9 +1545,9 @@ const EditChannelModal = (props) => {
         };
       });
       setOriginModelOptions(localModelOptions);
-      setFullModels((res.data.data || []).map((model) => model.id));
+      setFullModels(res.data.data.map((model) => model.id));
       setBasicModels(
-        (res.data.data || [])
+        res.data.data
           .filter((model) => {
             return model.id.startsWith('gpt-') || model.id.startsWith('text-');
           })
@@ -1565,15 +1561,11 @@ const EditChannelModal = (props) => {
   const fetchGroups = async () => {
     try {
       let res = await API.get(`/api/group/`);
-      if (res !== undefined && !res.data?.success) {
-        showError(res.data?.message || t('获取组列表失败'));
-        return;
-      }
       if (res === undefined) {
         return;
       }
       setGroupOptions(
-        (res.data.data || []).map((group) => ({
+        res.data.data.map((group) => ({
           label: group,
           value: group,
         })),

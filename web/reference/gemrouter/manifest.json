@@ -1,0 +1,395 @@
+{
+  "source": "原型V30-用户端-首页改版(1).html",
+  "decodedCharacters": 359587,
+  "decodedLines": 3915,
+  "styleLayers": [
+    {
+      "id": "base",
+      "line": 8
+    },
+    {
+      "id": "hResp",
+      "line": 388
+    },
+    {
+      "id": "hResp2",
+      "line": 419
+    },
+    {
+      "id": "figmaAlign",
+      "line": 427
+    },
+    {
+      "id": "figmaFix2",
+      "line": 603
+    },
+    {
+      "id": "figmaFix3",
+      "line": 614
+    },
+    {
+      "id": "hResp3",
+      "line": 633
+    },
+    {
+      "id": "heroFix",
+      "line": 640
+    },
+    {
+      "id": "heroFix2",
+      "line": 676
+    },
+    {
+      "id": "heroFix3",
+      "line": 686
+    },
+    {
+      "id": "qsFamily",
+      "line": 697
+    },
+    {
+      "id": "heroFix4",
+      "line": 713
+    },
+    {
+      "id": "heroFix5",
+      "line": 721
+    },
+    {
+      "id": "vpGuide",
+      "line": 737
+    },
+    {
+      "id": "zhCta",
+      "line": 3536
+    },
+    {
+      "id": "ctaBtnLight",
+      "line": 3544
+    },
+    {
+      "id": "grBandFix",
+      "line": 3585
+    },
+    {
+      "id": "ctaPhoto",
+      "line": 3592
+    },
+    {
+      "id": "grHeroBlend",
+      "line": 3602
+    },
+    {
+      "id": "grHeroEdge",
+      "line": 3627
+    },
+    {
+      "id": "ctaPhotoFix",
+      "line": 3635
+    },
+    {
+      "id": "grHeroLightFix",
+      "line": 3645
+    },
+    {
+      "id": "grBtnFix2",
+      "line": 3651
+    },
+    {
+      "id": "ctaLightPop",
+      "line": 3664
+    },
+    {
+      "id": "ctaLightMask",
+      "line": 3667
+    },
+    {
+      "id": "grHeroArtBig",
+      "line": 3674
+    },
+    {
+      "id": "grFix5",
+      "line": 3690
+    },
+    {
+      "id": "grFix5b",
+      "line": 3750
+    },
+    {
+      "id": "grFix5c",
+      "line": 3769
+    },
+    {
+      "id": "grFix5d",
+      "line": 3779
+    },
+    {
+      "id": "grFix5e",
+      "line": 3785
+    },
+    {
+      "id": "grFix5f",
+      "line": 3796
+    },
+    {
+      "id": "grFix5g",
+      "line": 3810
+    },
+    {
+      "id": "grHeroArtBig2",
+      "line": 3822
+    },
+    {
+      "id": "grHeroArtBig3",
+      "line": 3838
+    },
+    {
+      "id": "grWide",
+      "line": 3858
+    },
+    {
+      "id": "grHeroCopy",
+      "line": 3871
+    },
+    {
+      "id": "grHeroScale",
+      "line": 3882
+    },
+    {
+      "id": "grHeroTablet",
+      "line": 3892
+    },
+    {
+      "id": "grHeroPos2",
+      "line": 3901
+    }
+  ],
+  "sections": [
+    {
+      "className": "hero",
+      "line": 1199
+    },
+    {
+      "className": "trust",
+      "line": 1223
+    },
+    {
+      "className": "sec s-quick",
+      "line": 1234
+    },
+    {
+      "className": "sec s-cap",
+      "line": 1344
+    },
+    {
+      "className": "sec s-route",
+      "line": 1467
+    },
+    {
+      "className": "sec s-cost",
+      "line": 1624
+    },
+    {
+      "className": "sec s-comp",
+      "line": 1663
+    },
+    {
+      "className": "sec s-budget",
+      "line": 1696
+    },
+    {
+      "className": "sec s-eco",
+      "line": 1764
+    },
+    {
+      "className": "sec s-plans",
+      "line": 1931
+    },
+    {
+      "className": "sec s-steps",
+      "line": 1984
+    }
+  ],
+  "assets": [
+    {
+      "type": "svg",
+      "name": "01-graphic.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "02-i-sun.svg",
+      "className": "i-sun"
+    },
+    {
+      "type": "svg",
+      "name": "03-i-moon.svg",
+      "className": "i-moon"
+    },
+    {
+      "type": "svg",
+      "name": "04-graphic-2.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "05-graphic-3.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "06-gem-labels.svg",
+      "className": "gem-labels"
+    },
+    {
+      "type": "svg",
+      "name": "07-graphic-4.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "08-graphic-5.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "09-graphic-6.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "10-graphic-7.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "11-graphic-8.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "12-graphic-9.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "13-graphic-10.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "14-graphic-11.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "15-graphic-12.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "16-graphic-13.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "17-graphic-14.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "18-cap-art.svg",
+      "className": "cap-art"
+    },
+    {
+      "type": "svg",
+      "name": "19-cap-art-2.svg",
+      "className": "cap-art"
+    },
+    {
+      "type": "svg",
+      "name": "20-cap-art-3.svg",
+      "className": "cap-art"
+    },
+    {
+      "type": "svg",
+      "name": "21-graphic-15.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "22-rd-svg.svg",
+      "className": "rd-svg"
+    },
+    {
+      "type": "svg",
+      "name": "23-graphic-16.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "24-graphic-17.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "25-graphic-18.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "26-graphic-19.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "27-art.svg",
+      "className": "art"
+    },
+    {
+      "type": "svg",
+      "name": "28-art-2.svg",
+      "className": "art"
+    },
+    {
+      "type": "svg",
+      "name": "29-art-3.svg",
+      "className": "art"
+    },
+    {
+      "type": "svg",
+      "name": "30-eco-flow.svg",
+      "className": "eco-flow"
+    },
+    {
+      "type": "svg",
+      "name": "31-graphic-20.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "svg",
+      "name": "32-cta-art.svg",
+      "className": "cta-art cta-art--dk"
+    },
+    {
+      "type": "svg",
+      "name": "33-cta-art-2.svg",
+      "className": "cta-art cta-art--lt"
+    },
+    {
+      "type": "svg",
+      "name": "34-cta-net.svg",
+      "className": "cta-net"
+    },
+    {
+      "type": "svg",
+      "name": "35-graphic-21.svg",
+      "className": "graphic"
+    },
+    {
+      "type": "jpeg",
+      "name": "cta-nebula.jpg",
+      "className": "cta-art cta-art--ph"
+    }
+  ]
+}

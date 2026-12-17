@@ -26,6 +26,7 @@ import {
   IllustrationConstructionDark,
 } from '@douyinfe/semi-illustrations';
 import { useTranslation } from 'react-i18next';
+import { isGemrouterSite } from '../../helpers/publicSite';
 
 const ABOUT_CACHE_KEY = 'about_content_v2';
 
@@ -124,9 +125,13 @@ const About = () => {
   );
 
   return (
-    <div className='mt-[60px] px-2'>
+    <div className={isGemrouterSite ? 'px-2' : 'mt-[60px] px-2'}>
       {aboutLoaded && about === '' ? (
-        <div className='flex justify-center items-center h-screen p-8'>
+        <div
+          className={`flex justify-center items-center p-8 ${
+            isGemrouterSite ? 'min-h-[calc(100dvh-72px)]' : 'h-screen'
+          }`}
+        >
           <Empty
             image={
               <IllustrationConstruction style={{ width: 150, height: 150 }} />
@@ -147,7 +152,11 @@ const About = () => {
           {about.startsWith('https://') ? (
             <iframe
               src={about}
-              style={{ width: '100%', height: '100vh', border: 'none' }}
+              style={{
+                width: '100%',
+                height: isGemrouterSite ? 'calc(100dvh - 72px)' : '100vh',
+                border: 'none',
+              }}
               title={t('关于')}
             />
           ) : (

@@ -31,7 +31,11 @@ import { useIsMobile } from './useIsMobile';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
 import { useMinimumLoadingTime } from './useMinimumLoadingTime';
 
-export const useHeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
+export const useHeaderBar = ({
+  onMobileMenuToggle,
+  drawerOpen,
+  loadComputeStatus = true,
+}) => {
   const { t, i18n } = useTranslation();
   const [userState, userDispatch] = useContext(UserContext);
   const [statusState, statusDispatch] = useContext(StatusContext);
@@ -64,6 +68,12 @@ export const useHeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
   const changelogEnabled = statusState?.status?.changelog_enabled === true;
 
   useEffect(() => {
+    if (!loadComputeStatus) {
+      setComputePageEnabled(false);
+      setComputePageRedirectURL('');
+      return undefined;
+    }
+
     let cancelled = false;
     const loadComputePageStatus = async () => {
       try {
@@ -100,7 +110,7 @@ export const useHeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
         loadComputePageStatus,
       );
     };
-  }, []);
+  }, [loadComputeStatus]);
 
   // 获取顶栏模块配置
   const headerNavModulesConfig = statusState?.status?.HeaderNavModules;

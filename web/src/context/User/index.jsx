@@ -43,7 +43,7 @@ export const UserProvider = ({ children }) => {
     (async () => {
       try {
         const res = await API.get('/api/user/self');
-        if (cancelled || !res.data.success || !res.data.data) return;
+        if (cancelled || !res.data.success || !res.data.data || !localStorage.getItem('user')) return;
         mergeSelfResponseIntoLocalUser(res.data.data, dispatch);
       } catch (e) {
         // 未登录 / token 失效时忽略
@@ -73,7 +73,7 @@ export const UserProvider = ({ children }) => {
       lastRefreshAt = now;
       try {
         const res = await API.get('/api/user/self', { skipErrorHandler: true });
-        if (cancelled || !res.data.success || !res.data.data) return;
+        if (cancelled || !res.data.success || !res.data.data || !localStorage.getItem('user')) return;
         mergeSelfResponseIntoLocalUser(res.data.data, dispatch);
       } catch (e) {
         // Ignore transient refresh failures.

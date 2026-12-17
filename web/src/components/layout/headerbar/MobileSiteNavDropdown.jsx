@@ -23,6 +23,7 @@ import { Button, Dropdown } from '@douyinfe/semi-ui';
 import { ChevronDown } from 'lucide-react';
 import SkeletonWrapper from '../components/SkeletonWrapper';
 import { isAdmin, userIsSupplierUser } from '../../../helpers/appBasics';
+import { isGemrouterSite } from '../../../helpers/publicSite';
 
 /** 主站入口顺序（与桌面顶栏一致） */
 const PRIMARY_NAV_KEYS = [
@@ -82,8 +83,18 @@ const MobileSiteNavDropdown = ({
     const p = location.pathname;
     if (p === '/compute' || p.startsWith('/compute/')) return t('算力');
     if (p === '/') return t('首页');
-    if (p === '/pricing' || p.startsWith('/pricing/')) return t('模型广场');
-    if (p === '/rankings' || p.startsWith('/rankings/')) return t('模型排行榜');
+    if (p === '/pricing' || p.startsWith('/pricing/')) {
+      return t(isGemrouterSite ? '定价' : '模型广场');
+    }
+    if (p === '/market' || p.startsWith('/market/')) return t('模型广场');
+    if (
+      p === '/rank' ||
+      p.startsWith('/rank/') ||
+      p === '/rankings' ||
+      p.startsWith('/rankings/')
+    ) {
+      return t('模型排行榜');
+    }
     if (p === '/about' || p.startsWith('/about/')) return t('关于');
     if (/\/[a-z]{2}\/docs\b/i.test(p) || p.includes('/docs')) {
       return t('文档');

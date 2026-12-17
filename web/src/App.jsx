@@ -17,8 +17,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
-import React, { lazy, Suspense, useContext, useMemo } from 'react';
-import { Route, Routes, useLocation, useParams } from 'react-router-dom';
+import React, { lazy, Suspense, useContext, useEffect, useMemo } from 'react';
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+} from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import Loading from './components/common/ui/Loading';
 import {
   AuthRedirect,
@@ -27,7 +34,17 @@ import {
   RootRoute,
   AdminOrDistributorRoute,
 } from './helpers/auth';
+import {
+  isGemrouterPrototypePath,
+  isGemrouterSite,
+} from './helpers/publicSite';
+import {
+  getConsoleExperience,
+  isPrototypeConsolePath,
+} from './helpers/prototypeConsole';
+import { resolveDocsNav } from './helpers/docsLink';
 import { StatusContext } from './context/Status';
+import { UserContext } from './context/User';
 import SetupCheck from './components/layout/SetupCheck';
 
 const MinimaxH3 = lazy(() => import('./pages/MinimaxH3'));
@@ -99,15 +116,46 @@ const Rankings = lazy(() => import('./pages/Rankings'));
 const UserAgreement = lazy(() => import('./pages/UserAgreement'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const ComputePage = lazy(() => import('./pages/Compute'));
+const GemrouterHostApp = lazy(
+  () => import('./components/host/GemrouterHostApp'),
+);
 
 function DynamicOAuth2Callback() {
   const { provider } = useParams();
   return <OAuth2Callback type={provider} />;
 }
 
+function DocsRedirect() {
+  const [statusState] = useContext(StatusContext);
+  const { i18n } = useTranslation();
+  const status = statusState?.status;
+  const href = status
+    ? resolveDocsNav(status.docs_link, i18n.language).href
+    : '';
+
+  useEffect(() => {
+    if (href) window.location.replace(href);
+  }, [href]);
+
+  return <Loading />;
+}
+
 function App() {
   const location = useLocation();
   const [statusState] = useContext(StatusContext);
+  const [userState] = useContext(UserContext);
+  const consolePath =
+    isGemrouterSite && isPrototypeConsolePath(location.pathname);
+  const publicPrototypePath = isGemrouterPrototypePath(location.pathname);
+  const consoleExperience = getConsoleExperience(userState?.user);
+  const consoleRolePending =
+    consolePath && consoleExperience.signedIn && !consoleExperience.roleKnown;
+  const usePrototypeConsole = consolePath && consoleExperience.usePrototype;
+  const suspenseKey =
+    isGemrouterSite &&
+    (publicPrototypePath || (consolePath && !consoleExperience.isAdmin))
+      ? `gemrouter-prototype-${consoleExperience.signedIn ? 'signed' : 'guest'}`
+      : location.pathname;
 
   // 获取模型广场权限配置
   const pricingRequireAuth = useMemo(() => {
@@ -131,9 +179,38 @@ function App() {
     return false; // 默认不需要登录
   }, [statusState?.status?.HeaderNavModules]);
 
+  let prototypeContent = null;
+  if (publicPrototypePath) {
+    const requiresAuth =
+      pricingRequireAuth &&
+      (location.pathname === '/market' || location.pathname === '/pricing');
+    prototypeContent = requiresAuth ? (
+      <PrivateRoute>
+        <GemrouterHostApp />
+      </PrivateRoute>
+    ) : (
+      <GemrouterHostApp />
+    );
+  } else if (consolePath && !consoleExperience.signedIn) {
+    prototypeContent = (
+      <PrivateRoute>
+        <GemrouterHostApp />
+      </PrivateRoute>
+    );
+  } else if (consoleRolePending) {
+    prototypeContent = <Loading />;
+  } else if (usePrototypeConsole) {
+    prototypeContent = (
+      <PrivateRoute>
+        <GemrouterHostApp />
+      </PrivateRoute>
+    );
+  }
+
   return (
     <SetupCheck>
-      <Suspense fallback={<Loading />} key={location.pathname}>
+      <Suspense fallback={<Loading />} key={suspenseKey}>
+        {prototypeContent || (
         <Routes>
           <Route
             path='/'
@@ -141,6 +218,56 @@ function App() {
               <Suspense fallback={<Loading></Loading>} key={location.pathname}>
                 <Home />
               </Suspense>
+            }
+          />
+          <Route path='/home' element={<Navigate to='/' replace />} />
+          <Route
+            path='/market'
+            element={
+              !isGemrouterSite ? (
+                <Navigate
+                  to={{ pathname: '/pricing', search: location.search }}
+                  replace
+                />
+              ) : pricingRequireAuth ? (
+                <PrivateRoute>
+                  <GemrouterHostApp />
+                </PrivateRoute>
+              ) : (
+                <GemrouterHostApp />
+              )
+            }
+          />
+          <Route
+            path='/trial'
+            element={
+              isGemrouterSite ? (
+                <GemrouterHostApp />
+              ) : (
+                <Navigate
+                  to={{
+                    pathname: '/console/playground',
+                    search: location.search,
+                  }}
+                  replace
+                />
+              )
+            }
+          />
+          <Route
+            path='/contact'
+            element={
+              isGemrouterSite ? (
+                <GemrouterHostApp />
+              ) : (
+                <Navigate to='/about' replace />
+              )
+            }
+          />
+          <Route
+            path='/docs'
+            element={
+              isGemrouterSite ? <GemrouterHostApp /> : <DocsRedirect />
             }
           />
           <Route
@@ -613,39 +740,60 @@ function App() {
           <Route
             path='/pricing'
             element={
-              pricingRequireAuth ? (
+              isGemrouterSite ? (
+                new URLSearchParams(location.search).has('model') ? (
+                  <Navigate
+                    to={{ pathname: '/market', search: location.search }}
+                    replace
+                  />
+                ) : (
+                  <GemrouterHostApp />
+                )
+              ) : pricingRequireAuth ? (
                 <PrivateRoute>
-                  <Suspense
-                    fallback={<Loading></Loading>}
-                    key={location.pathname}
-                  >
-                    <Pricing />
-                  </Suspense>
+                  <Pricing />
                 </PrivateRoute>
               ) : (
-                <Suspense
-                  fallback={<Loading></Loading>}
-                  key={location.pathname}
-                >
-                  <Pricing />
-                </Suspense>
+                <Pricing />
+              )
+            }
+          />
+          <Route
+            path='/rank'
+            element={
+              isGemrouterSite ? (
+                <GemrouterHostApp />
+              ) : (
+                <Navigate
+                  to={{ pathname: '/rankings', search: location.search }}
+                  replace
+                />
               )
             }
           />
           <Route
             path='/rankings'
             element={
-              <Suspense fallback={<Loading></Loading>} key={location.pathname}>
+              isGemrouterSite ? (
+                <Navigate
+                  to={{ pathname: '/rank', search: location.search }}
+                  replace
+                />
+              ) : (
                 <Rankings />
-              </Suspense>
+              )
             }
           />
           <Route
             path='/about'
             element={
-              <Suspense fallback={<Loading></Loading>} key={location.pathname}>
-                <About />
-              </Suspense>
+              isGemrouterSite ? (
+                <Navigate to='/contact' replace />
+              ) : (
+                <Suspense fallback={<Loading></Loading>} key={location.pathname}>
+                  <About />
+                </Suspense>
+              )
             }
           />
           <Route
@@ -688,6 +836,7 @@ function App() {
           />
           <Route path='*' element={<NotFound />} />
         </Routes>
+        )}
       </Suspense>
     </SetupCheck>
   );

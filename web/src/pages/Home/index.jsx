@@ -37,14 +37,23 @@ import {
   getLegacyNoticePopupKey,
   isAnnouncementPopupAcknowledged,
 } from '../../hooks/common/useNotifications';
-import HomeLanding from '../../components/home/landing/HomeLanding';
+import { isGemrouterSite } from '../../helpers/publicSite';
+const HomeLanding = lazy(
+  () => import('../../components/home/landing/HomeLanding'),
+);
+const GemrouterHome = lazy(
+  () => import('../../components/home/gemrouter/GemrouterHome'),
+);
 const NoticeModal = lazy(() => import('../../components/layout/NoticeModal'));
+const HOME_PAGE_CONTENT_CACHE_KEY = isGemrouterSite
+  ? 'gemrouter_home_page_content'
+  : 'home_page_content';
 const Home = () => {
   const { i18n } = useTranslation();
   const [statusState] = useContext(StatusContext);
   const actualTheme = useActualTheme();
   const [homePageContent, setHomePageContent] = useState(
-    () => localStorage.getItem('home_page_content') || '',
+    () => localStorage.getItem(HOME_PAGE_CONTENT_CACHE_KEY) || '',
   );
   const [noticeVisible, setNoticeVisible] = useState(false);
   const [noticePopupKey, setNoticePopupKey] = useState('');
@@ -70,7 +79,7 @@ const Home = () => {
         content = marked.parse(data);
       }
       setHomePageContent(content);
-      localStorage.setItem('home_page_content', content);
+      localStorage.setItem(HOME_PAGE_CONTENT_CACHE_KEY, content);
     } catch (error) {
       console.error('Failed to load home page content:', error);
     }
@@ -141,8 +150,22 @@ const Home = () => {
     displayHomePageContent().then();
   }, []);
 
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('gemrouter-home-content', {
+        detail: { custom: homePageContent !== '' },
+      }),
+    );
+  }, [homePageContent]);
+
   return (
-    <div className='w-full h-[100dvh] overflow-y-auto home-scroll-container'>
+    <div
+      className={
+        isGemrouterSite && homePageContent === ''
+          ? 'w-full min-h-screen'
+          : 'w-full h-[100dvh] overflow-y-auto home-scroll-container'
+      }
+    >
       {noticeVisible ? (
         <Suspense fallback={null}>
           <NoticeModal
@@ -154,7 +177,9 @@ const Home = () => {
         </Suspense>
       ) : null}
       {homePageContent === '' ? (
-        <HomeLanding />
+        <Suspense fallback={null}>
+          {isGemrouterSite ? <GemrouterHome /> : <HomeLanding />}
+        </Suspense>
       ) : (
         <div className='overflow-x-hidden w-full'>
           {homePageContent.startsWith('https://') ? (

@@ -1,0 +1,218 @@
+/*
+ * Copyright (c) 2026 TokenBerth
+ * Project: token-factory
+ */
+
+/* Integration only. The visual rules come from the extracted final prototype cascade. */
+.gr-home {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--fb);
+  isolation: isolate;
+}
+
+.gr-home main {
+  display: block;
+  /* The unified sticky host header occupies its own space in the flow. */
+  padding-top: 0;
+}
+
+/* The iframe-era .hd header is replaced by the shared host .head chrome. */
+/* Host vgSpec redefines .btn-p for its own pages; restore the home primary. */
+/* Home prototype .hd-in was the iframe header's own container (1720/100px).
+   The unified host header must instead follow the prototype grHeadWide rule:
+   fluid width with responsive --pad, so brand position matches the original. */
+.gr-host-chrome .head .wrap.head-in {
+  max-width: none !important;
+  margin: 0 auto !important;
+  padding-left: var(--pad) !important;
+  padding-right: var(--pad) !important;
+}
+
+.gr-home .btn-p {
+  background: var(--blue) !important;
+  color: #06131a !important;
+  border-color: transparent !important;
+}
+
+.gr-home .btn-p:hover {
+  background: var(--blue2) !important;
+}
+.gr-home .cta-title-line {
+  display: block;
+}
+
+.gr-home .gr-prototype-mount {
+  display: contents;
+}
+
+.gr-home :where(a, button, input, [tabindex='0']):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.gr-home .gr-mobile-signin {
+  display: none;
+}
+
+.gr-home .gr-mobile-nav {
+  display: none;
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+
+.gr-home .gr-mobile-nav span {
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+}
+
+.gr-home .gr-mobile-nav span + span {
+  margin-top: 5px;
+}
+
+.gr-home .gr-model-monogram {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--line2);
+  border-radius: 7px;
+  color: var(--blue);
+  font-family: var(--fm);
+  font-size: 12px;
+}
+
+.gr-home .code-h {
+  flex-wrap: wrap;
+}
+
+html[data-skin='light'] .gr-home :is(
+  .cta-a .btn:not(.btn-p),
+  .hero-cta .btn:not(.btn-p),
+  .hr .btn:not(.btn-p)
+) {
+  border-width: 1px !important;
+  border-color: rgba(10, 18, 32, 0.28) !important;
+  color: #0b1220 !important;
+  background: #fff !important;
+  -webkit-text-fill-color: #0b1220 !important;
+}
+
+html:lang(zh-TW) .gr-home .hero p {
+  max-width: 500px;
+}
+
+@media (max-width: 1100px) {
+  .gr-home main {
+    padding-top: 0;
+  }
+
+  .gr-home .hd-in {
+    height: 62px;
+  }
+
+  .gr-home .gr-mobile-nav {
+    position: absolute;
+    top: 14px;
+    right: 24px;
+    display: block;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+  }
+
+  .gr-home .hr {
+    margin-left: auto;
+    margin-right: 44px;
+  }
+
+  .gr-home #hd .hn .gr-mobile-signin {
+    display: flex;
+    width: 100%;
+    height: 42px;
+    margin-top: 16px;
+  }
+
+  .gr-home #hd .hn {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none !important;
+    max-height: calc(100dvh - 62px);
+    margin: 0;
+    padding: 12px 24px 24px;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--line2);
+    background: var(--bg);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.28);
+  }
+
+  .gr-home #hd.gr-menu-open .hn {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .gr-home #hd.gr-menu-open .hn a {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+  }
+
+  html:lang(zh-TW) .gr-home .hero p {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .gr-home .trust-in {
+    grid-template-columns: 1fr !important;
+  }
+
+  .gr-home .trust-in .ti {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .gr-home .trust-in .ti:first-child {
+    border-top: 0;
+  }
+
+  .gr-home .hr {
+    gap: 5px;
+  }
+
+  .gr-home .hr .lang-btn {
+    padding-inline: 5px;
+  }
+
+  .gr-home .gr-mobile-nav {
+    margin-left: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gr-home *,
+  .gr-home *::before,
+  .gr-home *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

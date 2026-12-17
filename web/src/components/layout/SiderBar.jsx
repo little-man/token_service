@@ -34,6 +34,7 @@ import {
 } from '../../helpers/utils';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
+import { getModelMarketPath } from '../../helpers/publicSite';
 import SkeletonWrapper from './components/SkeletonWrapper';
 import SettingsSiderBar from './SettingsSiderBar';
 
@@ -54,7 +55,7 @@ const routerMap = {
   about: '/about',
   detail: '/console',
   performance: '/console/performance',
-  pricing: '/pricing',
+  pricing: getModelMarketPath(),
   task: '/console/task',
   models: '/console/models',
   deployment: '/console/deployment',
@@ -665,7 +666,7 @@ const MainSiderBar = ({ onNavigate = () => {} }) => {
             </div>
           )}
 
-           {/* 视频区域： minimax-h3 菜单入口。 */}
+          {/* 视频区域： minimax-h3 菜单入口。 */}
           {hasSectionVisibleModules('video') &&
             isModuleVisible('video', 'minimax-h3') && (
               <>

@@ -125,6 +125,7 @@ const LoginForm = () => {
     navigate(target);
   };
   const [submitted, setSubmitted] = useState(false);
+  const [sessionExpired] = useState(() => Boolean(searchParams.get('expired')));
   const [userState, userDispatch] = useContext(UserContext);
   const [statusState] = useContext(StatusContext);
   const [turnstileEnabled, setTurnstileEnabled] = useState(false);
@@ -209,10 +210,11 @@ const LoginForm = () => {
   }, []);
 
   useEffect(() => {
-    if (searchParams.get('expired')) {
-      showError(t('未登录或登录已过期，请重新登录'));
-    }
-  }, []);
+    if (!searchParams.has('expired')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('expired');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const onWeChatLoginClicked = () => {
     if ((hasUserAgreement || hasPrivacyPolicy) && !agreedToTerms) {
@@ -619,17 +621,24 @@ const LoginForm = () => {
     setInputs({ username: '', password: '', wechat_verification_code: '' });
   };
 
+  const sessionNotice = sessionExpired ? (
+    <div className='gr-auth-session-note' role='status'>
+      {t('登录状态已过期，请重新登录')}
+    </div>
+  ) : null;
+
   const renderOAuthOptions = () => {
     return (
       <div className='flex flex-col items-center'>
         <div className='w-full max-w-md'>
-          <div className='flex items-center justify-center mb-6 gap-2'>
-            <img src={logo} alt='Logo' className='h-10' />
-            <Title heading={3} className='!text-gray-800'>
+          <div className='gr-auth-brand flex items-center justify-center mb-6'>
+            <img src={logo} alt='gemrouter' className='gr-auth-brand__mark' />
+            <Title heading={3} className='gr-auth-brand__wordmark !text-gray-800 dark:!text-gray-200'>
               {systemName}
             </Title>
           </div>
 
+          {sessionNotice}
           <Card className='border-0 !rounded-2xl overflow-hidden'>
             <div className='flex justify-center pt-6 pb-2'>
               <Title heading={3} className='text-gray-800 dark:text-gray-200'>
@@ -1172,11 +1181,12 @@ const LoginForm = () => {
     return (
       <div className='flex flex-col items-center'>
         <div className='w-full max-w-md'>
-          <div className='flex items-center justify-center mb-6 gap-2'>
-            <img src={logo} alt='Logo' className='h-10' />
-            <Title heading={3}>{systemName}</Title>
+          <div className='gr-auth-brand flex items-center justify-center mb-6'>
+            <img src={logo} alt='gemrouter' className='gr-auth-brand__mark' />
+            <Title heading={3} className='gr-auth-brand__wordmark'>{systemName}</Title>
           </div>
 
+          {sessionNotice}
           <Card className='border-0 !rounded-2xl overflow-hidden'>
             <div className='flex justify-center pt-6 pb-2'>
               <Title heading={3} className='text-gray-800 dark:text-gray-200'>

@@ -1,0 +1,22 @@
+<svg class="eco-flow" viewBox="0 0 1200 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="ecLine" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="1000" y2="200">
+          <stop offset="0" stop-color="#8FCBFB" stop-opacity=".05"/>
+          <stop offset=".55" stop-color="#8FCBFB" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#4EA6EC" stop-opacity=".85"/>
+        </linearGradient>
+        <filter id="ecGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.4"/></filter>
+      </defs>
+      <g fill="none" stroke="url(#ecLine)" stroke-width="1.4">
+        <path d="M200 8 C200 86 352 118 556 166"/>
+        <path d="M600 8 V168" stroke="#8FCBFB" stroke-opacity=".42"/>
+        <path d="M1000 8 C1000 86 848 118 644 166" stroke-dasharray="4 6" stroke-opacity=".55"/>
+      </g>
+      <g filter="url(#ecGlow)" opacity=".85">
+        <path d="M200 8 C200 86 352 118 556 166" fill="none" stroke="#BFE4FF" stroke-width="1.1" stroke-opacity=".35"/>
+        <path d="M600 8 V168" fill="none" stroke="#D6EEFF" stroke-width="1.4" stroke-opacity=".3"/>
+      </g>
+      <g fill="#DCF0FF">
+        <circle cx="200" cy="10" r="3"/><circle cx="600" cy="10" r="3.4"/><circle cx="1000" cy="10" r="3"/>
+      </g>
+    </svg>

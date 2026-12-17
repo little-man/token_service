@@ -17,10 +17,20 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
-import HeaderBar from './headerbar';
+import {
+  isGemrouterPrototypePath,
+  isGemrouterShellPath,
+  isGemrouterStandalonePath,
+  isGemrouterSite,
+} from '../../helpers/publicSite';
+import {
+  getConsoleExperience,
+  isPrototypeConsolePath,
+} from '../../helpers/prototypeConsole';
 import { Layout, Button, Space } from '@douyinfe/semi-ui';
 import { IconClose } from '@douyinfe/semi-icons';
 import App from '../../App';
+import { GemrouterStandaloneShell } from '../host/HostChrome';
 import StickyTableScrollbar from '../common/ui/StickyTableScrollbar';
 import { ToastContainer } from 'react-toastify';
 import React, { lazy, Suspense, useContext, useEffect, useState } from 'react';
@@ -48,8 +58,11 @@ import {
 } from '../../i18n/language';
 const { Sider, Content, Header } = Layout;
 
+const HeaderBar = lazy(() => import('./headerbar'));
 const SiderBar = lazy(() => import('./SiderBar'));
 const FooterBar = lazy(() => import('./Footer'));
+const PublicHeader = lazy(() => import('./public/PublicHeader'));
+const PublicFooter = lazy(() => import('./public/PublicFooter'));
 
 const PageLayout = () => {
   const [userState, userDispatch] = useContext(UserContext);
@@ -57,9 +70,41 @@ const PageLayout = () => {
   const isMobile = useIsMobile();
   const [collapsed, , setCollapsed] = useSidebarCollapsed();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [customPublicHome, setCustomPublicHome] = useState(false);
   const [browserLangBanner, setBrowserLangBanner] = useState(null);
   const { i18n, t } = useTranslation();
   const location = useLocation();
+  // /trial always renders the prototype shell, signed in or not; the legacy
+  // authenticated-trial branch used to mount the Semi chrome on top of the
+  // prototype header, producing duplicated navigation bars.
+  const isPublicShell = isGemrouterShellPath(location.pathname);
+  const isStandaloneShell = isGemrouterStandalonePath(location.pathname);
+  const standaloneTitleKey = {
+    '/login': '登录',
+    '/register': '注册',
+    '/reset': '找回密码',
+    '/user/reset': '重置密码',
+    '/user-agreement': '用户协议',
+    '/privacy-policy': '隐私政策',
+  }[location.pathname];
+  const isPrototypeHome =
+    isPublicShell && location.pathname === '/' && !customPublicHome;
+  const consoleExperience = getConsoleExperience(userState?.user);
+  const prototypeConsolePath = isPrototypeConsolePath(location.pathname);
+  const consoleRolePending =
+    isGemrouterSite &&
+    prototypeConsolePath &&
+    consoleExperience.signedIn &&
+    !consoleExperience.roleKnown;
+  const isPrototypeConsole =
+    isGemrouterSite &&
+    prototypeConsolePath &&
+    (consoleExperience.usePrototype || consoleRolePending);
+  // Prototype host pages mount their own header/styles just like the home
+  // page, so the Semi public chrome must stay out of the way.
+  const isPrototypeHostPage =
+    isGemrouterPrototypePath(location.pathname) || isPrototypeConsole;
+  const isPrototypeShell = isPrototypeHome || isPrototypeHostPage || isStandaloneShell;
 
   const cardProPages = [
     '/',
@@ -80,6 +125,7 @@ const PageLayout = () => {
     '/console/playground',
     '/console/video/models/minimax-h3',
     '/pricing',
+    '/trial',
     '/rankings',
     '/compute',
     '/console/model-heat',
@@ -100,7 +146,19 @@ const PageLayout = () => {
     location.pathname !== '/console/video/models/minimax-h3';
 
   const isConsoleRoute = location.pathname.startsWith('/console');
-  const showSider = isConsoleRoute && (!isMobile || drawerOpen);
+  const showSider =
+    isConsoleRoute &&
+    !isPrototypeConsole &&
+    (!isMobile || drawerOpen);
+
+  useEffect(() => {
+    const handleHomeContent = (event) => {
+      setCustomPublicHome(Boolean(event.detail?.custom));
+    };
+    window.addEventListener('gemrouter-home-content', handleHomeContent);
+    return () =>
+      window.removeEventListener('gemrouter-home-content', handleHomeContent);
+  }, []);
 
   useEffect(() => {
     if (isMobile && drawerOpen && collapsed) {
@@ -130,7 +188,7 @@ const PageLayout = () => {
       localStorage.getItem('system_name_en');
     if (hasCachedName && !isRealNamePublicRoute) {
       const systemName = getSystemName(i18n.language);
-      if (systemName) {
+      if (systemName && !isGemrouterSite) {
         document.title = systemName;
       }
     }
@@ -396,14 +454,25 @@ const PageLayout = () => {
           zIndex: 100,
         }}
       >
-        <HeaderBar
-          onMobileMenuToggle={() => setDrawerOpen((prev) => !prev)}
-          drawerOpen={drawerOpen}
-        />
+        {isPrototypeShell ? null : isPublicShell ? (
+          <Suspense fallback={null}>
+            <PublicHeader
+              onMobileMenuToggle={() => setDrawerOpen((prev) => !prev)}
+              drawerOpen={drawerOpen}
+            />
+          </Suspense>
+        ) : (
+          <Suspense fallback={null}>
+            <HeaderBar
+              onMobileMenuToggle={() => setDrawerOpen((prev) => !prev)}
+              drawerOpen={drawerOpen}
+            />
+          </Suspense>
+        )}
       </Header>
       <Layout
         style={{
-          overflow: isMobile ? 'visible' : 'auto',
+          overflow: isMobile || isPublicShell ? 'visible' : 'auto',
           display: 'flex',
           flexDirection: 'column',
         }}
@@ -445,22 +514,58 @@ const PageLayout = () => {
         >
           <Content
             style={{
-              flex: '1 0 auto',
-              overflowY:
-                isMobile ||
+              flex: isPrototypeShell ? '1 1 auto' : '1 0 auto',
+              // Prototype shell pages rely on normal document flow and a
+              // sticky/fixed header. Since the app shell locks body scroll,
+              // Content itself must become the scroll container with a
+              // constrained height; otherwise it grows past the viewport
+              // and the page can never be scrolled.
+              height: isPrototypeShell ? '100dvh' : undefined,
+              maxHeight: isPrototypeShell ? '100dvh' : undefined,
+              overflowY: isPrototypeShell
+                ? 'auto'
+                : isMobile ||
+                isPublicShell ||
                 pricingNaturalScroll ||
                 settingsNaturalScroll ||
                 computePageRoute
                   ? 'auto'
                   : 'hidden',
+              overflowX: isPrototypeShell ? 'hidden' : undefined,
               WebkitOverflowScrolling: 'touch',
-              padding: shouldInnerPadding ? (isMobile ? '5px' : '24px') : '0',
+              padding: isPrototypeShell
+                ? '0'
+                : isPublicShell
+                  ? '72px 0 0'
+                : shouldInnerPadding
+                  ? isMobile
+                    ? '5px'
+                    : '24px'
+                  : '0',
               position: 'relative',
             }}
           >
-            <App />
+            {isStandaloneShell ? (
+              <GemrouterStandaloneShell title={t(standaloneTitleKey || 'Gemrouter')}>
+                <App />
+              </GemrouterStandaloneShell>
+            ) : (
+              <App />
+            )}
           </Content>
-          {!shouldHideFooter && (
+          {isPrototypeShell ? null : isPublicShell ? (
+            <Layout.Footer
+              style={{
+                flex: '0 0 auto',
+                width: '100%',
+                padding: 0,
+              }}
+            >
+              <Suspense fallback={null}>
+                <PublicFooter />
+              </Suspense>
+            </Layout.Footer>
+          ) : !shouldHideFooter ? (
             <Layout.Footer
               style={{
                 flex: '0 0 auto',
@@ -471,7 +576,7 @@ const PageLayout = () => {
                 <FooterBar />
               </Suspense>
             </Layout.Footer>
-          )}
+          ) : null}
         </Layout>
       </Layout>
       <StickyTableScrollbar />

@@ -25,6 +25,7 @@ import {
 } from '@douyinfe/semi-illustrations';
 import { useTranslation } from 'react-i18next';
 import { API, showError } from '../../helpers';
+import { isGemrouterSite } from '../../helpers/publicSite';
 import LegalContentRenderer, {
   LEGAL_CONTENT_FORMATS,
 } from './LegalContentRenderer';
@@ -99,6 +100,13 @@ const LegalDocumentPage = ({
     };
   }, [apiEndpoint, defaultContent, defaultFormat, t]);
 
+  const pageClass = isGemrouterSite
+    ? 'min-h-[calc(100dvh-72px)] bg-semi-color-bg-0 text-semi-color-text-0'
+    : 'min-h-screen bg-gray-50';
+  const cardClass = isGemrouterSite
+    ? 'rounded-lg border border-semi-color-border bg-semi-color-bg-0 p-8 shadow-sm'
+    : 'bg-white rounded-lg shadow-sm p-8';
+
   if (loading) {
     return (
       <div className='flex justify-center items-center min-h-screen bg-gray-50'>
@@ -126,9 +134,9 @@ const LegalDocumentPage = ({
   }
 
   return (
-    <div className='min-h-screen bg-gray-50'>
+    <div className={pageClass}>
       <div className='max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8'>
-        <div className='bg-white rounded-lg shadow-sm p-8'>
+        <div className={cardClass}>
           <Title heading={2} className='text-center mb-8'>
             {title}
           </Title>

@@ -20,8 +20,13 @@ For commercial licensing, please contact support@quantumnous.com
 import { Toast } from '@douyinfe/semi-ui';
 import { USER_ROLES } from '../constants/user.constants';
 import { normalizeLanguage } from '../i18n/language';
+import { isGemrouterSite } from './publicSite';
+import { getPrototypeTitle, parsePrototypePath } from './gemrouterRoutes';
 
 export function getSystemName(language) {
+  if (isGemrouterSite) {
+    return 'gemrouter';
+  }
   const lang = normalizeLanguage(
     language || localStorage.getItem('i18nextLng') || 'zh-CN',
   );
@@ -35,7 +40,22 @@ export function getSystemName(language) {
   );
 }
 
-export const getLogo = () => localStorage.getItem('logo') || '/logo.png';
+export const getLogo = () =>
+  isGemrouterSite
+    ? '/gemrouter-favicon.svg'
+    : localStorage.getItem('logo') || '/logo.png';
+
+export function applyGemrouterFavicon() {
+  if (!isGemrouterSite || typeof document === 'undefined') return;
+  let icon = document.head.querySelector("link[rel~='icon']");
+  if (!icon) {
+    icon = document.createElement('link');
+    icon.rel = 'icon';
+    document.head.appendChild(icon);
+  }
+  icon.type = 'image/svg+xml';
+  icon.href = '/gemrouter-favicon.svg';
+}
 export const getFooterHTML = () => localStorage.getItem('footer_html');
 
 const upsertMeta = (attribute, value, content) => {
@@ -54,6 +74,41 @@ const upsertMeta = (attribute, value, content) => {
 
 export function applySeoMetadata(status = {}, language) {
   if (typeof document === 'undefined') return;
+
+  if (isGemrouterSite) {
+    applyGemrouterFavicon();
+    const lang = normalizeLanguage(language || localStorage.getItem('i18nextLng'));
+    const isChinese = lang === 'zh-CN' || lang === 'zh-TW';
+    const standaloneTitles = {
+      '/login': ['登录', 'Sign in'],
+      '/register': ['注册', 'Sign up'],
+      '/reset': ['找回密码', 'Password recovery'],
+      '/user/reset': ['重置密码', 'Reset password'],
+      '/user-agreement': ['用户协议', 'User agreement'],
+      '/privacy-policy': ['隐私政策', 'Privacy policy'],
+    };
+    const standaloneTitle = standaloneTitles[window.location.pathname];
+    const prototypeRoute = parsePrototypePath(window.location.pathname);
+    const gemTitle = standaloneTitle
+      ? `${standaloneTitle[isChinese ? 0 : 1]} · gemrouter`
+      : prototypeRoute && prototypeRoute.page !== 'home'
+        ? getPrototypeTitle(prototypeRoute, isChinese ? 'zh' : 'en')
+        : 'Gemrouter · One API gateway for enterprise AI';
+    const gemDescription =
+      'Unified AI access with intelligent routing, cost controls and enterprise service commitments — one endpoint for every model.';
+    document.title = gemTitle;
+    document.documentElement.lang = isChinese ? lang : 'en';
+    upsertMeta('name', 'description', gemDescription);
+    upsertMeta('name', 'keywords', 'Gemrouter, AI gateway, API, enterprise AI');
+    upsertMeta('name', 'robots', 'index,follow');
+    upsertMeta('property', 'og:title', gemTitle);
+    upsertMeta('property', 'og:description', gemDescription);
+    upsertMeta('property', 'og:type', 'website');
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
+    upsertMeta('name', 'twitter:title', gemTitle);
+    upsertMeta('name', 'twitter:description', gemDescription);
+    return;
+  }
 
   const stored = (key) => localStorage.getItem(key) || '';
   const value = (statusKey, storageKey) =>

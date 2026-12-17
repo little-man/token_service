@@ -3,8 +3,54 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="/logo.png" />
+        <script>
+          if ('%VITE_PUBLIC_SITE_VERSION%' !== 'legacy') {
+            document
+              .querySelector('link[rel="icon"]')
+              .setAttribute('href', '/gemrouter-favicon.svg');
+            document
+              .querySelector('link[rel="icon"]')
+              .setAttribute('type', 'image/svg+xml');
+            document.title =
+              'Gemrouter \u00b7 One API gateway for enterprise AI';
+          }
+        </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
+    <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC&family=Noto+Sans+SC&family=IBM+Plex+Mono&display=swap">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Manrope:wght@700&family=DM+Sans:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (() => {
+        try {
+          const defaultMode =
+            '%VITE_PUBLIC_SITE_VERSION%' === 'legacy' ? 'auto' : 'dark';
+          const mode = localStorage.getItem('theme-mode') || defaultMode;
+          const dark =
+            mode === 'dark' ||
+            (mode === 'auto' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.setAttribute(
+            'data-skin',
+            dark ? 'dark' : 'light',
+          );
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+          document
+            .querySelector("meta[name='theme-color']")
+            ?.setAttribute(
+              'content',
+              dark ? '#0C0C0E' : '#F5F7FA',
+            );
+        } catch {
+          // The theme provider applies the same preference after React mounts.
+        }
+      })();
+    </script>
     <meta name="robots" content="__SEO_ROBOTS__" />
     <meta name="keywords" content="__SEO_KEYWORDS__" />
     <meta name="description" content="__SEO_DESCRIPTION__" />

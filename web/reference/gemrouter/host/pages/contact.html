@@ -1,0 +1,67 @@
+<section class="page" id="p-contact">
+  <div class="wrap phead">
+    <div class="crumb"><i></i>联系我们 · 对公与接入</div>
+    <h1>采购、接入、专属网关，<br><em>一条线</em>对接</h1>
+    <p class="plede">面向需要统一采购、私有网关与多团队配额的企业客户，海内外均可对接。留下需求，商务 1 个工作日内回复。</p>
+    <div class="pmeta"><span>对公转账 / 月结</span><span>可开专票</span><span>私有网关</span><span>可选 SLA</span></div>
+    <div class="ct-mailbox">
+      <span class="lbl">公司邮箱</span>
+      <a href="mailto:business@gemrouter.ai">business@gemrouter.ai<em>商务 / 采购</em></a>
+      <a href="mailto:support@gemrouter.ai">support@gemrouter.ai<em>技术 / 接入</em></a>
+    </div>
+  </div>
+
+  <div class="wrap ct-grid">
+    <div>
+      <div class="pr-kicker">PLATFORM ADVANTAGE</div>
+      <div class="ct-qual">
+        <div class="ct-q"><span class="badge">GLOBAL EDGE</span><h4>全球边缘接入</h4><p>新加坡、美东、法兰克福等区域边缘节点，海内外客户共用同一套接口与同一份账单，跨区调用按延迟自动择优。</p></div>
+        <div class="ct-q"><span class="badge">MULTI-UPSTREAM</span><h4>多上游冗余</h4><p>同一模型并行接多家上游，健康探测秒级生效，单家限流或故障自动切换，业务侧无感。</p></div>
+        <div class="ct-q"><span class="badge">ONE BILL</span><h4>一张账单</h4><p>573 个模型、22 家供应商合并一张账单，按项目与部门拆分、预算预警，财务一次对账。</p></div>
+        <div class="ct-q"><span class="badge">PRIVATE GATEWAY</span><h4>专属网关</h4><p>独立配额与私有网关，密钥按项目隔离，用量、调用日志与审计表可按需导出。</p></div>
+      </div>
+
+      <div class="panel" style="margin-top:14px">
+        <div class="panel-h"><b>为什么走我们这条通道</b><span class="meta mono">采购视角</span></div>
+        <div class="panel-b" style="display:grid;gap:10px">
+          <div class="side-row"><span>多上游合并成一张对账单</span><b>一张账</b></div>
+          <div class="side-row"><span>按部门、项目拆账与预算预警</span><b>可拆分</b></div>
+          <div class="side-row"><span>接口 OpenAI 兼容，改 base_url 即可</span><b>零改造成本</b></div>
+        </div>
+      </div>
+    </div>
+
+    <form class="ct-form" onsubmit="return false">
+      <div class="row">
+        <div><label for="ctCo">公司名称</label><input id="ctCo" type="text" placeholder="例：某某科技有限公司"></div>
+        <div><label for="ctName">联系人</label><input id="ctName" type="text" placeholder="姓名 / 职务"></div>
+      </div>
+      <div class="row">
+        <div><label for="ctMail">邮箱</label><input id="ctMail" type="text" placeholder="name@company.com"></div>
+        <div><label for="ctRegion">所在地区</label>
+          <div class="combo" id="ctRegionBox">
+            <input id="ctRegion" type="text" autocomplete="off" placeholder="输入国家 / 地区，如 Japan、新加坡">
+            <div class="combo-panel" id="ctRegionPanel" role="listbox"></div>
+          </div></div>
+      </div>
+      <div><label for="ctBud">预算档位</label>
+        <input id="ctBud" type="text" list="ctBudList" autocomplete="off" placeholder="选档位，或直接填写金额，例如 80 万 / 年">
+        <datalist id="ctBudList">
+          <option>20 万 / 年</option><option>50 万 / 年</option><option>100 万 / 年</option>
+          <option>200 万 / 年</option><option>500 万 / 年</option><option>待评估</option>
+        </datalist>
+        <p class="pr-note" style="margin:6px 0 0">可下拉选档位，也支持直接输入金额或写「待评估」</p>
+      </div>
+      <div><label for="ctUse">主要用途</label>
+        <select id="ctUse">
+          <option>文本 / 客服与知识库</option>
+          <option>图片 / 电商素材</option>
+          <option>视频 / 短视频批量生成</option>
+          <option>多场景混合</option>
+        </select></div>
+      <div style="margin-top:12px"><label for="ctMsg">需求说明</label><textarea id="ctMsg" placeholder="接入系统、并发要求、期望上线时间、需要哪些私有化能力"></textarea></div>
+      <button class="submit" data-toast="演示环境：提交未接通，正式版走商务工单">提交需求</button>
+      <p class="pr-note">提交即表示同意我们仅在本次商务沟通中使用上述信息。</p>
+    </form>
+  </div>
+</section>

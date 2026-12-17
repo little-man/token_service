@@ -3,6 +3,11 @@
 .github/
 .cursor/
 .qoder/
+.qoder-cn/
+**/mcp.json
+logs-test/
+web/logs-test/
+.qa-agent/
 .zed
 .history
 upload
@@ -44,3 +49,6 @@ output/
 
 docs/前后端文件职责索引.md
 docs/项目前后端架构与二开指南.md
+
+tests/node_modules/
+

@@ -1,0 +1,38 @@
+<svg class="art" viewBox="0 0 360 300" aria-hidden="true">
+          <defs>
+            <radialGradient id="ecB1" cx=".36" cy=".28" r=".92">
+              <stop offset="0" stop-color="#F2F8FF" stop-opacity=".95"/>
+              <stop offset=".45" stop-color="#BBDDF9" stop-opacity=".82"/>
+              <stop offset="1" stop-color="#2A6EC2" stop-opacity=".26"/>
+            </radialGradient>
+            <linearGradient id="ecB2" x1=".1" y1="0" x2=".9" y2="1">
+              <stop offset="0" stop-color="#D6ECFF" stop-opacity=".82"/>
+              <stop offset=".55" stop-color="#93C4F2" stop-opacity=".66"/>
+              <stop offset="1" stop-color="#2C6FBF" stop-opacity=".3"/>
+            </linearGradient>
+            <filter id="ecBlurB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+          </defs>
+          <g fill="none" stroke="#8FCBFB" stroke-opacity=".16">
+            <ellipse cx="180" cy="246" rx="122" ry="26"/>
+            <ellipse cx="180" cy="246" rx="92" ry="19"/>
+            <ellipse cx="180" cy="246" rx="60" ry="12"/>
+          </g>
+          <ellipse cx="180" cy="248" rx="100" ry="18" fill="#4EA6EC" fill-opacity=".16" filter="url(#ecBlurB)"/>
+          <g transform="translate(180 146)">
+            <g transform="rotate(8)"><ellipse cx="0" cy="-54" rx="30" ry="50" fill="url(#ecB2)" opacity=".62"/></g>
+            <g transform="rotate(64)"><ellipse cx="0" cy="-54" rx="30" ry="50" fill="url(#ecB2)" opacity=".74"/></g>
+            <g transform="rotate(122)"><ellipse cx="0" cy="-54" rx="30" ry="50" fill="url(#ecB2)" opacity=".58"/></g>
+            <g transform="rotate(180)"><ellipse cx="0" cy="-54" rx="30" ry="50" fill="url(#ecB2)" opacity=".7"/></g>
+            <g transform="rotate(238)"><ellipse cx="0" cy="-54" rx="30" ry="50" fill="url(#ecB2)" opacity=".76"/></g>
+            <g transform="rotate(296)"><ellipse cx="0" cy="-54" rx="30" ry="50" fill="url(#ecB2)" opacity=".5"/></g>
+          </g>
+          <circle cx="180" cy="146" r="40" fill="url(#ecB1)"/>
+          <circle cx="180" cy="146" r="40" fill="none" stroke="#EAF5FF" stroke-opacity=".45" stroke-width="1.2"/>
+          <circle cx="166" cy="132" r="13" fill="#FFFFFF" opacity=".62" filter="url(#ecBlurB)"/>
+          <g fill="url(#ecB1)" opacity=".8">
+            <circle cx="272" cy="96" r="12"/>
+            <circle cx="284" cy="196" r="8"/>
+            <circle cx="92" cy="204" r="10"/>
+            <circle cx="104" cy="112" r="6"/>
+          </g>
+        </svg>

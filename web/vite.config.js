@@ -45,7 +45,10 @@ function resolveDevProxyTarget(mode) {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, __dirname, '');
   const devProxyTarget = resolveDevProxyTarget(mode);
+  const publicSiteVersion =
+    env.VITE_PUBLIC_SITE_VERSION === 'legacy' ? 'legacy' : 'gemrouter';
 
   return {
     resolve: {
@@ -60,6 +63,14 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: [
+      {
+        name: 'public-site-html-defaults',
+        transformIndexHtml: {
+          order: 'pre',
+          handler: (html) =>
+            html.replaceAll('%VITE_PUBLIC_SITE_VERSION%', publicSiteVersion),
+        },
+      },
       codeInspectorPlugin({
         bundler: 'vite',
       }),

@@ -1,0 +1,136 @@
+<svg class="rd-svg" viewBox="-8 26 1244 380" role="img" aria-label="Routing diagram">
+        <defs>
+          <linearGradient id="gLine" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#4E9BE0" stop-opacity=".15"/>
+            <stop offset=".45" stop-color="#9FD6FF" stop-opacity=".95"/>
+            <stop offset="1" stop-color="#4E9BE0" stop-opacity=".28"/>
+          </linearGradient>
+          <linearGradient id="gFan" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#7CC4FA" stop-opacity=".18"/>
+            <stop offset=".55" stop-color="#BEE4FF" stop-opacity=".8"/>
+            <stop offset="1" stop-color="#8FCBFB" stop-opacity=".28"/>
+          </linearGradient>
+          <linearGradient id="gGate" x1="0" y1="0" x2=".4" y2="1">
+            <stop offset="0" stop-color="#0E1B29"/>
+            <stop offset="1" stop-color="#0A1421"/>
+          </linearGradient>
+          <radialGradient id="gFlare">
+            <stop offset="0" stop-color="#DCF1FF" stop-opacity=".95"/>
+            <stop offset=".4" stop-color="#7FC4F5" stop-opacity=".35"/>
+            <stop offset="1" stop-color="#7FC4F5" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="gAsyncGlow">
+            <stop offset="0" stop-color="#B8F26B" stop-opacity=".28"/>
+            <stop offset="1" stop-color="#B8F26B" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="fGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.4" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="fSoft" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="9"/>
+          </filter>
+        </defs>
+
+        <!-- 背景柔光 -->
+        <ellipse cx="459" cy="206" rx="250" ry="132" fill="#2E8FE8" opacity=".16" filter="url(#fSoft)"/>
+        <ellipse cx="248" cy="202" rx="76" ry="17" fill="url(#gFlare)" opacity=".82"/>
+        <ellipse cx="852" cy="202" rx="34" ry="30" fill="url(#gFlare)" opacity=".38"/>
+
+        <!-- 连接线：REQUEST → GATEWAY -->
+        <path id="p1" d="M220 202 H300" stroke="url(#gLine)" stroke-width="2.2" fill="none"/>
+        <path d="M220 202 H300" stroke="#9FD6FF" stroke-width=".8" fill="none" opacity=".45"/>
+
+        <!-- GATEWAY → OUTPUT -->
+        <path id="p2" d="M618 202 H676" stroke="url(#gLine)" stroke-width="2.2" fill="none"/>
+
+        <!-- OUTPUT → 三家厂商（扇出） -->
+        <g class="beam">
+        <path d="M852 202 C 928 202, 930 97, 1000 97" stroke="url(#gFan)" stroke-width="9" fill="none" opacity=".10"/>
+        <path d="M852 202 H1000" stroke="url(#gFan)" stroke-width="9" fill="none" opacity=".10"/>
+        <path d="M852 202 C 928 202, 930 305, 1000 305" stroke="url(#gFan)" stroke-width="9" fill="none" opacity=".10"/>
+        <path id="p3" d="M852 202 C 928 202, 930 97, 1000 97" stroke="url(#gFan)" stroke-width="2" fill="none"/>
+        <path id="p4" d="M852 202 H1000" stroke="url(#gFan)" stroke-width="1.8" fill="none"/>
+        <path id="p5" d="M852 202 C 928 202, 930 305, 1000 305" stroke="url(#gFan)" stroke-width="2" fill="none"/>
+        </g>
+
+        <!-- 紫色虚线：响应流 -->
+        <path id="p6" d="M150 250 C 300 336, 560 372, 850 356 C 926 350, 946 320, 1000 309"
+              stroke="#A78BFA" stroke-width="1.1" fill="none" stroke-dasharray="4 7" opacity=".5"/>
+
+        <!-- 绿色：异步任务 -->
+        <ellipse cx="686" cy="344" rx="120" ry="34" fill="url(#gAsyncGlow)"/>
+        <path id="p7" d="M470 292 C 500 330, 545 344, 600 344" stroke="#9BE45B" stroke-width="1.3" fill="none" opacity=".75"/>
+        <path id="p8" d="M772 344 C 846 344, 928 316, 1000 307" stroke="#9BE45B" stroke-width="1.3" fill="none" opacity=".75"/>
+
+        <!-- 流动粒子 -->
+        <circle r="3" fill="#EAF7FF" filter="url(#fGlow)"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#p1"/></animateMotion></circle>
+        <circle r="2.6" fill="#EAF7FF" filter="url(#fGlow)"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
+        <circle r="2.4" fill="#D8EEFF" filter="url(#fGlow)"><animateMotion dur="3.4s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
+        <circle r="2.4" fill="#D8EEFF" filter="url(#fGlow)"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#p4"/></animateMotion></circle>
+        <circle r="2.4" fill="#D8EEFF" filter="url(#fGlow)"><animateMotion dur="3.6s" repeatCount="indefinite"><mpath href="#p5"/></animateMotion></circle>
+        <circle r="2" fill="#C4B5FD" filter="url(#fGlow)"><animateMotion dur="7s" repeatCount="indefinite"><mpath href="#p6"/></animateMotion></circle>
+        <circle r="2.2" fill="#C8F79A" filter="url(#fGlow)"><animateMotion dur="4.4s" repeatCount="indefinite"><mpath href="#p7"/></animateMotion></circle>
+        <circle r="2.2" fill="#C8F79A" filter="url(#fGlow)"><animateMotion dur="4.8s" repeatCount="indefinite"><mpath href="#p8"/></animateMotion></circle>
+
+        <!-- REQUEST 卡 -->
+        <rect x="24" y="156" width="196" height="92" rx="10" fill="#0B1017" stroke="rgba(255,255,255,.11)"/>
+        <path d="M46 178l11 4-11 4 3-4z" fill="#8FA6C0"/>
+        <text x="66" y="184" fill="#8C97A8" font-size="10.5" letter-spacing="1.7">REQUEST</text>
+        <text x="46" y="214" fill="#EDF2F9" font-size="15.5" font-weight="600">Application request</text>
+        <text x="46" y="235" fill="#71809A" font-size="11.5">Client / SDK</text>
+
+        <!-- GATEWAY 卡 -->
+        <rect x="300" y="126" width="318" height="168" rx="12" fill="url(#gGate)"
+              stroke="rgba(130,196,255,.72)" style="filter:drop-shadow(0 0 26px rgba(56,140,230,.40))"/>
+        <rect x="301" y="127" width="316" height="166" rx="11" fill="none" stroke="rgba(178,224,255,.30)"/>
+        <rect x="300" y="126" width="318" height="168" rx="12" fill="none" stroke="rgba(190,230,255,.35)"
+              stroke-width="1.4" filter="url(#fGlow)" opacity=".55"/>
+        <circle cx="338" cy="163" r="14" fill="none" stroke="#E8F4FF" stroke-width="2.4"/>
+        <circle cx="345" cy="156" r="3" fill="#B8F26B"/>
+        <text x="362" y="167" fill="#8FD3FF" font-size="10.5" letter-spacing="1.7">ROUTING</text>
+        <text x="332" y="234" fill="#F4F8FD" font-size="25" font-weight="600" letter-spacing="-.02em">Gemrouter gateway</text>
+        <text x="332" y="260" fill="#8B96A8" font-size="12.5">Load balancing · failover</text>
+
+        <!-- OUTPUT 卡 -->
+        <rect x="676" y="170" width="176" height="86" rx="10" fill="#0B1017" stroke="rgba(255,255,255,.11)"/>
+        <path d="M696 190v10M700 190v10M704 193v4M708 190v10M712 194v3" stroke="#8FA6C0" stroke-width="1.4" stroke-linecap="round"/>
+        <text x="722" y="198" fill="#8C97A8" font-size="10.5" letter-spacing="1.7">OUTPUT</text>
+        <text x="696" y="226" fill="#EDF2F9" font-size="15.5" font-weight="600">SSE stream</text>
+        <text x="696" y="245" fill="#71809A" font-size="11.5">Token by token</text>
+
+        <!-- 厂商卡 -->
+
+        <g>
+          <rect x="1000" y="58" width="216" height="78" rx="10" fill="#0B1017" stroke="rgba(255,255,255,.10)"/>
+          <circle cx="1032" cy="97" r="15" fill="#1C4FD1"/>
+          <path d="M1024 99c5-7 12-8 17-3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/>
+          <circle cx="1029" cy="92" r="2.4" fill="#C9DCFF"/>
+          <text x="1058" y="94" fill="#EDF3FA" font-size="15" font-weight="600">DeepSeek</text>
+          <text x="1058" y="112" fill="#7B889B" font-size="11.5">Low-latency streaming</text>
+          <circle cx="1196" cy="72" r="3" fill="#3E8BFF"/>
+        </g>
+        <g>
+          <rect x="1000" y="162" width="216" height="78" rx="10" fill="#0B1017" stroke="rgba(255,255,255,.10)"/>
+          <rect x="1017" y="180" width="30" height="30" rx="7" fill="#101820" stroke="rgba(255,255,255,.08)"/>
+          <path d="M1025 187h15l-15 16h15" stroke="#fff" stroke-width="1.9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+          <text x="1058" y="198" fill="#EDF3FA" font-size="15" font-weight="600">GLM</text>
+          <text x="1058" y="216" fill="#7B889B" font-size="11.5">Tool calls · self-hosted</text>
+          <circle cx="1196" cy="176" r="3" fill="#3E8BFF"/>
+        </g>
+        <g>
+          <rect x="1000" y="266" width="216" height="78" rx="10" fill="#0B1017" stroke="rgba(255,255,255,.10)"/>
+          <rect x="1018" y="284" width="3.6" height="14" rx="1.8" fill="#FF5E9C"/>
+          <rect x="1024" y="278" width="3.6" height="26" rx="1.8" fill="#FF5E9C"/>
+          <rect x="1030" y="288" width="3.6" height="10" rx="1.8" fill="#FF5E9C"/>
+          <rect x="1036" y="282" width="3.6" height="20" rx="1.8" fill="#FF7AB0"/>
+          <text x="1058" y="302" fill="#EDF3FA" font-size="15" font-weight="600">MiniMax</text>
+          <text x="1058" y="320" fill="#7B889B" font-size="11.5">Async · billed per track</text>
+          <circle cx="1196" cy="280" r="3" fill="#54E07F"/>
+        </g>
+
+        <!-- 异步任务胶囊 -->
+        <rect x="600" y="326" width="172" height="36" rx="18" fill="#0A1015" stroke="rgba(184,242,107,.42)"/>
+        <path d="M620 337l5 5-5 5M625 347h7" stroke="#B8F26B" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        <text x="642" y="350" fill="#C6F58B" font-size="12.5">Async jobs API</text>
+      </svg>

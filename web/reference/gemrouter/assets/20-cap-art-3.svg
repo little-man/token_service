@@ -1,0 +1,25 @@
+<svg class="cap-art" viewBox="0 0 260 230" aria-hidden="true">
+          <defs>
+            <linearGradient id="gpA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#F3EFFF" stop-opacity=".95"/>
+              <stop offset=".55" stop-color="#B7A6FB" stop-opacity=".78"/>
+              <stop offset="1" stop-color="#5B45C8" stop-opacity=".28"/>
+            </linearGradient>
+            <radialGradient id="gpS" cx=".36" cy=".3" r=".8">
+              <stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/>
+              <stop offset=".55" stop-color="#D6CBFB" stop-opacity=".45"/>
+              <stop offset="1" stop-color="#7A64D8" stop-opacity=".2"/>
+            </radialGradient>
+            <filter id="gpF"><feGaussianBlur stdDeviation="1.1"/></filter>
+          </defs>
+          <g filter="url(#gpF)">
+            <ellipse cx="160" cy="118" rx="74" ry="48" fill="none" stroke="#E9E2FF" stroke-opacity=".6" stroke-width="8" transform="rotate(-24 160 118)"/>
+            <ellipse cx="160" cy="118" rx="74" ry="48" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="1.6" transform="rotate(-24 160 118)"/>
+            <circle cx="160" cy="118" r="34" fill="url(#gpS)"/>
+            <ellipse cx="212" cy="168" rx="46" ry="26" fill="url(#gpA)" opacity=".4" transform="rotate(-14 212 168)"/>
+            <ellipse cx="106" cy="158" rx="30" ry="16" fill="none" stroke="#DCD3FF" stroke-opacity=".4" stroke-width="1.4"/>
+          </g>
+          <circle cx="88" cy="80" r="7" fill="#F0EBFF" opacity=".5"/>
+          <circle cx="120" cy="58" r="3.4" fill="#F0EBFF" opacity=".42"/>
+          <circle cx="216" cy="84" r="4.4" fill="#F0EBFF" opacity=".34"/>
+        </svg>

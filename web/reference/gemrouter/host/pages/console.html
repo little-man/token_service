@@ -1,0 +1,558 @@
+<section class="page" id="p-console">
+  <div class="wrap phead">
+    <div class="crumb"><i></i>控制台 · 用户端 USER CONSOLE</div><h1>你的密钥、每一笔调用，<br><em>一屏</em>看清</h1><p class="plede">数据看板、密钥、调用日志、钱包、发票与个人设置。按账号隔离计量，你的额度和日志只属于你。</p>
+  </div>
+
+  <div class="wrap csw">
+    <aside class="csn" aria-label="控制台导航">
+      <div class="csg"><span class="gt">控制台</span>
+        <a href="#/console:dashboard" data-sub="dashboard">数据看板</a>
+        <a href="#/console:token" data-sub="token">密钥管理</a>
+        <a href="#/console:log" data-sub="log">调用记录</a>
+        <a href="#/console:midjourney" data-sub="midjourney">图片记录</a>
+        <a href="#/console:task" data-sub="task">音视频记录</a>
+      </div>
+      <div class="csg"><span class="gt">创作</span>
+        <a href="#/console:playground" data-sub="playground">操练场</a>
+        <a href="#/console:video" data-sub="video">AI 视频服务</a>
+      </div>
+      <div class="csg"><span class="gt">个人中心</span>
+        <a href="#/console:topup" data-sub="topup">钱包管理</a>
+        <a href="#/console:invoice" data-sub="invoice">发票管理</a>
+        <a href="#/console:personal" data-sub="personal">个人设置</a>
+        <a href="#/console:routing" data-sub="routing">智能路由</a>
+      </div>
+      <!-- 客户要求暂时隐藏素材分组
+      <div class="csg"><span class="gt">素材</span>
+        <a href="#/console:sd" data-sub="sd">SD 素材库</a>
+      </div>
+      -->
+    </aside>
+    <div class="csbody">
+
+      <div class="csub on" id="cs-dashboard">
+        <div class="cn-cards kcards">
+          <div class="cn-card kcard"><div class="kc-l"><div class="t">当前余额</div><div class="v">$1,284.50</div><div class="s">可用余额 · 长期有效</div></div><a class="kc-go" href="#/pricing">前往充值</a></div>
+          <div class="cn-card kcard"><div class="kc-l"><div class="t">历史消耗</div><div class="v">$318.20</div><div class="s">累计计费额度</div></div><a class="kc-go" href="#/console:topup">查看钱包</a></div>
+          <!-- 今日充值卡片按要求隐藏
+          <div class="cn-card"><div class="t">今日充值</div><div class="v">$0.00</div><div class="s">支付宝 / 微信 / Stripe</div></div>
+          -->
+          <div class="cn-card kcard"><div class="kc-l"><div class="t">请求次数</div><div class="v">12,480</div><div class="s">今日成功调用</div></div><a class="kc-go" href="#/console:log">查看记录</a></div>
+        </div>
+        <div class="dash-grid">
+          <div class="panel">
+            <div class="panel-h"><b>消耗趋势</b><span class="meta mono">近 14 日 · 额度（$）/ token（百万）</span></div>
+            <div class="panel-b"><div class="chart-wrap"><div id="cChart" aria-label="近 14 日消耗趋势"></div></div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><b>消耗分布</b><span class="meta mono">按模型类型</span></div>
+            <div class="panel-b" style="display:grid;gap:12px">
+              <div><div class="side-row" style="border:0;padding:0"><span>文本对话 · $186.40</span><b>58.6%</b></div><div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:58.6%;background:var(--navy)"></i></div></div>
+              <div><div class="side-row" style="border:0;padding:0"><span>图片生成 · $72.18</span><b>22.7%</b></div><div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:22.7%;background:var(--navy2)"></i></div></div>
+              <div><div class="side-row" style="border:0;padding:0"><span>视频生成 · $46.62</span><b>14.7%</b></div><div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:14.7%;background:var(--ink2)"></i></div></div>
+              <div><div class="side-row" style="border:0;padding:0"><span>其他 · $13.00</span><b>4.0%</b></div><div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:4%;background:var(--ink2)"></i></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cn-cards" style="margin-top:16px">
+          <div class="cn-card"><div class="t">调用次数分布</div><div class="v">12,480</div><div class="s">文本 62% · 图片 21% · 视频 17%</div></div>
+          <div class="cn-card"><div class="t">调用次数排行</div><div class="v" style="font-size:14px">deepseek-v3.2 · 4,206</div><div class="s">其次 glm-4.6 / minimax-m2</div></div>
+          <div class="cn-card"><div class="t">资源消耗</div><div class="v">211.0 M</div><div class="s">本月 token · 额度 $318.20</div></div>
+          <div class="cn-card"><div class="t">性能指标</div><div class="v">8.7 <small>RPM</small></div><div class="s">平均 TPM 146.2</div></div>
+        </div>
+
+        <!-- 系统公告面板按要求隐藏
+        <div class="pane-h"><h2>系统公告</h2><div class="cn-tabs" data-group="nt" style="margin:0">
+          <button class="chip" aria-pressed="true" data-toast="已筛选 默认">默认</button>
+          <button class="chip" aria-pressed="false" data-toast="已筛选 进行中">进行中</button>
+          <button class="chip" aria-pressed="false" data-toast="已筛选 成功">成功</button>
+          <button class="chip" aria-pressed="false" data-toast="已筛选 警告">警告</button>
+          <button class="chip" aria-pressed="false" data-toast="已筛选 异常">异常</button>
+        </div></div>
+        <div class="panel"><div class="empty">暂无系统公告<br><span class="mid">公告由管理员在后台发布后会显示在这里</span></div></div>
+        -->
+
+        <div class="cn-cards" style="margin-top:16px">
+          <div class="cn-card"><div class="t">API 信息</div><div class="v mono" style="font-size:13px">https://api.berth.example/v1</div><div class="s">OpenAI 兼容 · 支持流式</div></div>
+          <div class="cn-card"><div class="t">常见问答</div><div class="v" style="font-size:14px">如何接入 / 如何计费 / 如何开票</div><div class="s">查看文档或提交工单</div></div>
+          <div class="cn-card"><div class="t">大模型部署定制服务</div><div class="v" style="font-size:14px">私有化部署 · 专属算力</div><div class="s">联系商务获取方案与报价 <button class="chip" data-toast="演示环境：商务联系未接入">咨询</button></div></div>
+          <div class="cn-card"><div class="t">Uptime</div><div class="v">99.98%</div><div class="s">最近 30 天 · 暂无监控明细</div></div>
+        </div>
+
+        <div class="qgrid">
+          <a class="qtile" href="#/console:token"><b>密钥管理</b><span>3 个在用 · 1 个限额</span></a>
+          <a class="qtile" href="#/console:log"><b>调用记录</b><span>今日 12,480 条调用</span></a>
+          <a class="qtile" href="#/console:topup"><b>钱包管理</b><span>余额 $1,284.50</span></a>
+          <a class="qtile" href="#/console:invoice"><b>发票管理</b><span>可开票金额 $0.00</span></a>
+        </div>
+      </div>
+
+      <div class="csub" id="cs-token">
+        <div class="cn-bar"><span class="meta mono">API 地址</span><code class="mono">https://api.berth.example/v1</code><button class="chip" data-toast="已复制 API 地址">复制</button>
+          <button class="chip" data-toast="演示环境：操作项已显示">显示操作项</button>
+          <button class="btn btn-sm" data-toast="演示环境：新建密钥未接入">新建密钥</button>
+        </div>
+        <div class="panel"><div style="overflow-x:auto"><table class="tbl">
+          <thead><tr><th style="width:15%">名称</th><th style="width:8%">状态</th><th style="width:13%">密钥</th><th style="width:9%">额度</th><th style="width:9%">分组</th><th style="width:10%">模型限制</th><th style="width:9%">IP 限制</th><th style="width:9%">过期时间</th><th style="width:9%">创建时间</th><th style="width:8%">操作</th></tr></thead>
+          <tbody>
+            <tr><td>生产 · 主<span class="mid">Web 服务</span></td><td><span class="dot"></span>启用</td><td class="mono">sk-…9f2c</td><td>无限额度</td><td>default</td><td>继承分组</td><td>无限制</td><td class="mono">永不</td><td class="mono">11-02</td><td><button class="chip" data-toast="演示环境：密钥编辑未接入">编辑</button></td></tr>
+            <tr><td>生产 · 备用<span class="mid">灾备</span></td><td><span class="dot"></span>启用</td><td class="mono">sk-…41ab</td><td class="mono">$50</td><td>default</td><td>继承分组</td><td>无限制</td><td class="mono">7 天</td><td class="mono">11-12</td><td><button class="chip" data-toast="演示环境：密钥编辑未接入">编辑</button></td></tr>
+            <tr><td>联调 · staging<span class="mid">测试</span></td><td><span class="dot w"></span>限额</td><td class="mono">sk-…7d10</td><td class="mono">$5</td><td>default</td><td>3 个模型</td><td>1 个网段</td><td class="mono">永不</td><td class="mono">11-20</td><td><button class="chip" data-toast="演示环境：密钥编辑未接入">编辑</button></td></tr>
+          </tbody>
+        </table></div>
+        <div class="panel-b" style="border-top:1px solid var(--line)"><div class="note">密钥只在创建时完整显示一次。可限制额度、分组、可用模型与来源 IP；泄露后可一键禁用。</div></div>
+        </div>
+      </div>
+
+      <div class="csub" id="cs-log">
+        <div class="cn-bar">
+          <span class="meta mono">2026-11-29 00:00 ~ 23:59</span>
+          <select><option>全部密钥</option><option>生产 · 主</option><option>生产 · 备用</option></select>
+          <select><option>全部模型</option><option>deepseek-v3.2</option><option>glm-4.6</option></select>
+          <select><option>全部分组</option><option>default</option></select>
+          <input placeholder="密钥 / 模型 / 任务 ID">
+          <button class="chip" data-toast="筛选已重置">重置</button>
+          <button class="chip" data-toast="演示环境：检索未接入">搜索</button>
+          <button class="chip" data-toast="演示环境：导出对账单未接入">导出对账单</button>
+          <button class="chip" data-toast="演示环境：操作项已显示">显示操作项</button>
+        </div>
+        <div class="cn-cards" style="margin-bottom:14px">
+          <div class="cn-card"><div class="t">今日消耗</div><div class="v">$318.2046</div><div class="s">计费额度合计</div></div>
+          <div class="cn-card"><div class="t">请求数</div><div class="v">12,480</div><div class="s">成功 / 失败 12,472 / 8</div></div>
+          <div class="cn-card"><div class="t">平均 RPM</div><div class="v">8.7</div><div class="s">每分钟请求</div></div>
+          <div class="cn-card"><div class="t">平均 TPM</div><div class="v">146.2</div><div class="s">每分钟 token</div></div>
+        </div>
+        <div class="panel"><div style="overflow-x:auto"><table class="tbl">
+          <thead><tr><th style="width:13%">时间</th><th style="width:8%">类型</th><th style="width:12%">密钥</th><th style="width:8%">分组</th><th style="width:13%">模型</th><th style="width:10%">用时</th><th style="width:9%">提示</th><th style="width:9%">补全</th><th style="width:8%">额度</th><th style="width:10%">详情</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">21:52:29</td><td>消耗</td><td>生产 · 主</td><td>default</td><td>deepseek-v3.2</td><td class="mono">412 ms</td><td class="mono">3,104</td><td class="mono">2,016</td><td class="mono">$0.0064</td><td><button class="chip" data-toast="演示环境：日志详情未接入">查看</button></td></tr>
+            <tr><td class="mono">21:41:08</td><td>消耗</td><td>生产 · 主</td><td>default</td><td>glm-4.6</td><td class="mono">731 ms</td><td class="mono">5,840</td><td class="mono">4,000</td><td class="mono">$0.0382</td><td><button class="chip" data-toast="演示环境：日志详情未接入">查看</button></td></tr>
+            <tr><td class="mono">21:18:44</td><td>消耗</td><td>联调 · staging</td><td>default</td><td>minimax-m2</td><td class="mono">690 ms</td><td class="mono">2,260</td><td class="mono">1,000</td><td class="mono">$0.0091</td><td><button class="chip" data-toast="演示环境：日志详情未接入">查看</button></td></tr>
+            <tr><td class="mono">20:57:12</td><td>充值</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="mono">+$120.00</td><td><button class="chip" data-toast="演示环境：日志详情未接入">查看</button></td></tr>
+            <tr><td class="mono">20:12:03</td><td>消耗</td><td>生产 · 主</td><td>default</td><td>doubao-seedance</td><td class="mono">异步</td><td>—</td><td>—</td><td class="mono">$0.0148</td><td><button class="chip" data-toast="演示环境：日志详情未接入">查看</button></td></tr>
+          </tbody>
+        </table></div>
+        <div class="panel-b" style="border-top:1px solid var(--line)"><div class="note" style="display:flex;justify-content:space-between"><span>总计 12,480 条 · 每页 20 条</span><span class="mono">第 1 / 624 页</span></div></div>
+        </div>
+      </div>
+
+      <div class="csub" id="cs-midjourney">
+        <div class="cn-bar"><span class="meta mono">近 7 日</span>
+          <select><option>全部状态</option><option>成功</option><option>失败</option><option>进行中</option></select>
+          <input placeholder="任务 ID / 提示词">
+          <button class="chip" data-toast="筛选已重置">重置</button>
+          <button class="chip" data-toast="演示环境：检索未接入">搜索</button>
+          <button class="btn btn-sm" data-toast="演示环境：发起绘图未接入">发起绘图</button>
+        </div>
+        <div class="cn-cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+          <div class="cn-card"><div class="t">task_9f2c7d <span class="badge ok">成功</span></div><div class="v" style="font-size:14px">seedream · 1024×1024</div><div class="s">21:40 · 12 s · 1 张 <button class="chip" data-toast="演示环境：下载未接入">下载</button></div></div>
+          <div class="cn-card"><div class="t">task_41ab08 <span class="badge ok">成功</span></div><div class="v" style="font-size:14px">flux · 1536×1024</div><div class="s">20:08 · 18 s · 2 张 <button class="chip" data-toast="演示环境：下载未接入">下载</button></div></div>
+          <div class="cn-card"><div class="t">task_7d10c4 <span class="badge warn">失败</span></div><div class="v" style="font-size:14px">seedream · 1024×1024</div><div class="s">19:31 · 62% · 上游 429</div></div>
+          <div class="cn-card"><div class="t">task_c4e780 <span class="badge">进行中</span></div><div class="v" style="font-size:14px">flux · 1024×1024</div><div class="s">18:44 · 进度 48%</div></div>
+        </div>
+        <div class="panel" style="margin-top:16px"><div class="empty">更多绘图任务在这里按时间倒序展示<br><span class="mid">点击任务可查看提示词、参数与产物</span></div></div>
+      </div>
+
+      <div class="csub" id="cs-task">
+        <div class="cn-bar"><span class="meta mono">2026-11-29 00:00 ~ 23:59</span>
+          <select><option>全部类型</option><option>视频生成</option><option>音乐生成</option><option>批量任务</option></select>
+          <select><option>全部状态</option><option>成功</option><option>失败</option><option>进行中</option></select>
+          <input placeholder="任务 ID / 模型">
+          <button class="chip" data-toast="筛选已重置">重置</button>
+          <button class="chip" data-toast="演示环境：检索未接入">搜索</button>
+        </div>
+        <div class="panel"><div style="overflow-x:auto"><table class="tbl">
+          <thead><tr><th style="width:12%">提交时间</th><th style="width:11%">类型</th><th style="width:16%">任务 ID</th><th style="width:14%">模型</th><th style="width:9%">耗时</th><th style="width:9%">状态</th><th style="width:8%">进度</th><th style="width:11%">额度</th><th style="width:10%">制品</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">21:40:12</td><td>视频生成</td><td class="mono">task_9f2c7d</td><td>doubao-seedance</td><td class="mono">48 s</td><td><span class="badge ok">成功</span></td><td class="mono">100%</td><td class="mono">$0.0280</td><td><button class="chip" data-toast="演示环境：下载未接入">下载</button></td></tr>
+            <tr><td class="mono">20:08:55</td><td>音乐生成</td><td class="mono">task_41ab08</td><td>minimax-music</td><td class="mono">32 s</td><td><span class="badge ok">成功</span></td><td class="mono">100%</td><td class="mono">$0.0120</td><td><button class="chip" data-toast="演示环境：下载未接入">下载</button></td></tr>
+            <tr><td class="mono">19:31:07</td><td>视频生成</td><td class="mono">task_7d10c4</td><td>doubao-seedance</td><td class="mono">6 s</td><td><span class="badge warn">失败</span></td><td class="mono">62%</td><td class="mono">不计费</td><td>—</td></tr>
+            <tr><td colspan="9" style="padding:0;border-bottom:0">
+              <div class="err-box">
+                <b>429 上游限流</b>
+                <span>上游渠道在第 4 段返回 429，自动重试 3 次后终止；本次失败不计费，已生成的分片保留 24 小时。</span>
+                <span class="acts"><button class="chip" data-toast="演示环境：任务重试未接入">重试此任务</button><a class="chip" href="#/console:log">查看调用日志 →</a></span>
+              </div>
+            </td></tr>
+          </tbody>
+        </table></div></div>
+      </div>
+
+
+      <div class="csub" id="cs-playground">
+        <div class="cn-card" style="padding:18px 18px 16px">
+          <div class="pg-top">
+            <div class="pg-f"><label>模型</label>
+              <select id="pgModel">
+                <option>DeepSeek V3.1</option><option>GPT-5 mini</option><option>Kimi K2</option>
+                <option>Claude Sonnet 4.5</option><option>Gemini 2.0 Flash</option><option>Qwen3 Max</option>
+              </select>
+            </div>
+            <div class="pg-f"><label>温度</label><input type="range" min="0" max="2" step="0.1" value="0.7" id="pgTemp"></div>
+            <div class="pg-f"><label>最大输出</label><input type="number" value="1024"></div>
+            <button class="btn btn-pri pg-new" type="button" id="pgNew">新建会话</button>
+          </div>
+          <div class="pg-stage" id="pgStage">
+            <div class="pg-msg ai"><b>Gemrouter</b><div>你好，我是操练场。选一个模型，直接把提示词发进来，返回的 token 与费用会实时显示。</div></div>
+            <div class="pg-msg me"><b>你</b><div>用一句话解释什么是统一 API 网关。</div></div>
+            <div class="pg-msg ai"><b>Gemrouter</b><div>统一 API 网关是把多家模型厂商收敛成同一个接口地址、同一把密钥、同一份账单的中间层——换模型只改一个字段。</div><div class="pg-cost">in 42 tokens · out 96 tokens · $0.0043</div></div>
+          </div>
+          <div class="pg-in">
+            <textarea id="pgInput" rows="2" placeholder="输入提示词，Enter 发送 / Shift+Enter 换行"></textarea>
+            <button class="btn btn-pri" type="button" id="pgSend">发送</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="csub" id="cs-video">
+        <div class="cn-card" style="padding:18px 18px 16px">
+          <div class="vd-grid">
+            <div class="vd-l">
+              <div class="vd-f"><label>模型</label>
+                <select><option>Seedance 2.0（火山引擎）</option><option>Kling 2.1</option><option>Wan 2.2</option></select>
+              </div>
+              <div class="vd-row">
+                <div class="vd-f"><label>时长</label><select><option>5 秒</option><option>10 秒</option><option>15 秒</option></select></div>
+                <div class="vd-f"><label>比例</label><select><option>16:9</option><option>9:16</option><option>1:1</option></select></div>
+                <div class="vd-f"><label>清晰度</label><select><option>1080P</option><option>720P</option></select></div>
+              </div>
+              <div class="vd-f"><label>提示词</label>
+                <textarea rows="4" placeholder="Describe the subject, camera move, light and mood"></textarea>
+              </div>
+              <div class="vd-f"><label>首帧图（可选）</label>
+                <div class="vd-drop">拖入或点击上传 JPG / PNG，用于首帧起片</div>
+              </div>
+              <div class="vd-bar"><span>预计消耗 <b>$4.60</b> · 按秒计费，提交前可见</span><button class="btn btn-pri" type="button" id="vdGo">生成视频</button></div>
+            </div>
+            <div class="vd-r">
+              <div class="vd-rt">最近任务</div>
+              <div class="vd-task"><div class="vd-thumb"></div><div class="vd-ti"><b>Seaside sunset dolly</b><span>Seedance 2.0 · 5s · 1080P</span></div><em class="ok">已完成</em></div>
+              <div class="vd-task"><div class="vd-thumb"></div><div class="vd-ti"><b>City night timelapse</b><span>Kling 2.1 · 10s · 720P</span></div><em class="run">生成中 62%</em></div>
+              <div class="vd-task"><div class="vd-thumb"></div><div class="vd-ti"><b>Product unboxing</b><span>Seedance 2.0 · 5s · 1080P</span></div><em>排队中</em></div>
+              <div class="vd-note">任务完成后可在「音视频记录」里下载原片与封面。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="csub" id="cs-topup">
+        <div class="cn-cards">
+          <div class="cn-card"><div class="t">当前余额</div><div class="v">$1,284.50</div><div class="s">可用余额</div></div>
+          <div class="cn-card"><div class="t">历史消耗</div><div class="v">$318.20</div><div class="s">累计计费额度</div></div>
+          <div class="cn-card"><div class="t">请求次数</div><div class="v">12,480</div><div class="s">今日调用</div></div>
+        </div>
+        <div class="pane-h"><h2>账户充值</h2><span class="meta mono">按需付费 · 充值即用 · 按 token 结算</span></div>
+        <div class="pr-shell">
+          <div class="pr-main">
+            <!-- 按需付费/编码计划页签按要求隐藏
+            <div class="pr-tabs">
+              <button class="pr-tab on" type="button" data-toast="当前为按需付费：充值即用，按 token 结算">按需付费</button>
+              <button class="pr-tab" type="button" data-toast="编码计划（团队月付订阅）为原型占位">编码计划</button>
+            </div>
+            -->
+            <div class="pr-grid">
+              <article class="pcard" data-plan="trial" data-amount="20" data-rate="0">
+                <div class="pc-top"><h4>体验版</h4><span class="pc-tag">入门试用</span><i class="pc-radio"></i></div>
+                <div class="pc-price">$20<small>一次付清</small></div>
+                <div class="pc-get">实得 $20.00 余额</div>
+                <ul class="pc-list">
+                  <li><span>图片生成</span><b>约 800 张</b></li>
+                  <li><span>视频生成</span><b>约 90 秒</b></li>
+                  <li><span>文本 token</span><b>约 1.2M</b></li>
+                  <li><span>模型权限</span><b>全部 573 个</b></li>
+                </ul>
+              </article>
+
+              <article class="pcard hot" data-plan="main" data-amount="500" data-rate="0.06">
+                <div class="pc-top"><h4>主力版</h4><span class="pc-tag lime">最受欢迎 · 赠 6%</span><i class="pc-radio"></i></div>
+                <div class="pc-price">$500<small>一次付清</small></div>
+                <div class="pc-get">实得 $530.00 余额</div>
+                <ul class="pc-list">
+                  <li><span>图片生成</span><b>约 22,900 张</b></li>
+                  <li><span>视频生成</span><b>约 2,740 秒</b></li>
+                  <li><span>成员席位</span><b>5 人 · 独立密钥</b></li>
+                  <li><span>文本 token</span><b>约 37M</b></li>
+                </ul>
+              </article>
+
+              <article class="pcard" data-plan="group" data-amount="2000" data-rate="0.10">
+                <div class="pc-top"><h4>团队版</h4><span class="pc-tag vio">赠 10% · 对公</span><i class="pc-radio"></i></div>
+                <div class="pc-price">$2,000<small>一次付清</small></div>
+                <div class="pc-get">实得 $2,200.00 余额</div>
+                <ul class="pc-list">
+                  <li><span>图片生成</span><b>约 95,300 张</b></li>
+                  <li><span>视频生成</span><b>约 11,300 秒</b></li>
+                  <li><span>成员席位</span><b>10 人 · 独立密钥</b></li>
+                  <li><span>并发与配额</span><b>独立配置</b></li>
+                </ul>
+              </article>
+
+              <article class="pcard pcus" data-plan="custom" data-amount="500" data-rate="0.06">
+                <div class="pcus-l">
+                  <div class="pc-top"><h4>自定义充值</h4><span class="pc-tag">$100 起充</span><i class="pc-radio"></i></div>
+                  <div class="pc-price">$<span>500</span><small>按需充值</small></div>
+                  <div class="pc-get">当前档赠 6% · 到账 $530.00</div>
+                </div>
+                <div class="pcus-r">
+                  <label>充值金额（USD）</label>
+                  <div class="pr-amt-fld">
+                    <input type="number" value="500" min="20" step="10" inputmode="numeric">
+                    <div class="pr-chips">
+                      <button class="chip" type="button" data-amt="100">$100</button>
+                      <button class="chip" type="button" data-amt="300">$300</button>
+                      <button class="chip on" type="button" data-amt="500">$500</button>
+                      <button class="chip" type="button" data-amt="1000">$1,000</button>
+                      <button class="chip" type="button" data-amt="2000">$2,000</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="pcus-b">
+                  <div class="pr-lad">
+                    <button class="lad-i" type="button" data-lad="100"><b>满 $100</b><em>+3%</em><small>到账 $103</small></button>
+                    <button class="lad-i" type="button" data-lad="300"><b>满 $300</b><em>+5%</em><small>到账 $315</small></button>
+                    <button class="lad-i on" type="button" data-lad="500"><b>满 $500</b><em>+6%</em><small>到账 $530</small></button>
+                    <button class="lad-i" type="button" data-lad="1000"><b>满 $1,000</b><em>+8%</em><small>到账 $1,080</small></button>
+                    <button class="lad-i" type="button" data-lad="2000"><b>满 $2,000</b><em>+10%</em><small>到账 $2,200</small></button>
+                  </div>
+                  <p class="lad-note">最高赠 10%；赠送余额 12 个月有效，仅可抵扣调用，不可提现。</p>
+                </div>
+              </article>
+            </div>
+            <p class="pr-foot">主要模型按量计费、不自动扣款、余额不清零。价格为原型示意，赠送比例以正式上线公告为准。</p>
+          </div>
+
+          <div class="pr-paybar">
+            <div class="pr-pb">
+              <div class="pr-pb-plan"><span>当前选择</span><b>主力版</b></div>
+              <div class="pr-pb-num">
+                <div><span>赠送</span><b class="lime">+$30.00</b></div>
+                <div><span>到账余额</span><b>$530.00</b></div>
+                <div><span>本次支付</span><b>$500.00</b></div>
+              </div>
+            </div>
+            <button class="pr-go" type="button">支付 $500.00 →</button>
+          </div>
+          <p class="pr-note2">即时到账 · 一次性付款 · 无平台手续费</p>
+        </div>
+
+        <div class="pane-h"><h2>账单与退款查询</h2><span class="meta mono">最近 90 天</span></div>
+        <div class="panel"><div style="overflow-x:auto"><table class="tbl">
+          <thead><tr><th style="width:24%">订单号</th><th style="width:14%">充值金额</th><th style="width:14%">支付方式</th><th style="width:14%">状态</th><th style="width:20%">时间</th><th style="width:14%">操作</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">ord_20261129_0001</td><td class="mono">$100.00</td><td>支付宝</td><td><span class="badge ok">已到账</span></td><td class="mono">2026-11-29 20:57</td><td><button class="chip" data-toast="演示环境：详情未接入">详情</button></td></tr>
+            <tr><td class="mono">ord_20261112_0007</td><td class="mono">$500.00</td><td>Stripe</td><td><span class="badge ok">已到账</span></td><td class="mono">2026-11-12 14:20</td><td><button class="chip" data-toast="演示环境：详情未接入">详情</button></td></tr>
+            <tr><td class="mono">ord_20261030_0012</td><td class="mono">$10.00</td><td>微信</td><td><span class="badge">已关闭</span></td><td class="mono">2026-10-30 09:41</td><td><button class="chip" data-toast="演示环境：详情未接入">详情</button></td></tr>
+          </tbody>
+        </table></div></div>
+      </div>
+
+      <div class="csub" id="cs-invoice">
+        <div class="cn-cards">
+          <div class="cn-card"><div class="t">申请中金额</div><div class="v">$0.00</div><div class="s">审核与开票中</div></div>
+          <div class="cn-card"><div class="t">已开票金额</div><div class="v">$0.00</div><div class="s">历史累计</div></div>
+          <div class="cn-card"><div class="t">可开票金额</div><div class="v">$100.00</div><div class="s">充值成功即可申请</div></div>
+        </div>
+        <div class="panel" style="margin-top:16px"><div class="panel-b">
+          <div class="cn-tabs" style="margin-bottom:12px"><button class="chip" aria-pressed="true" data-toast="待开票">待开票</button><button class="chip" aria-pressed="false" data-toast="开票记录">开票记录</button><button class="chip" aria-pressed="false" data-toast="合并开票">合并开票</button></div>
+          <div class="note" style="margin:0 0 10px">开票须知：申请提交后 3–5 个工作日开具；充值成功后即可申请，无需等待额度消耗；电子发票发送至收票邮箱。</div>
+          <div class="cn-bar" style="margin:0;border:0;padding:0"><input placeholder="收票邮箱"><input placeholder="发票抬头"><button class="chip" data-toast="演示环境：提交开票未接入">提交申请</button><button class="chip" data-toast="演示环境：查询未接入">查询</button></div>
+        </div></div>
+        <div class="pane-h"><h2>开票记录</h2><span class="meta mono">按创建时间倒序</span></div>
+        <div class="panel"><div style="overflow-x:auto"><table class="tbl">
+          <thead><tr><th style="width:22%">订单号</th><th style="width:13%">充值金额</th><th style="width:13%">已开票金额</th><th style="width:13%">申请中金额</th><th style="width:13%">可开票金额</th><th style="width:16%">创建时间</th><th style="width:10%">操作</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">ord_20261129_0001</td><td class="mono">$100.00</td><td class="mono">$0.00</td><td class="mono">$0.00</td><td class="mono">$100.00</td><td class="mono">2026-11-29 20:57</td><td><button class="chip" data-toast="演示环境：开票未接入">申请</button></td></tr>
+            <tr><td colspan="7"><div class="empty" style="padding:24px 0">暂无更多记录</div></td></tr>
+          </tbody>
+        </table></div></div>
+      </div>
+
+      <div class="csub" id="cs-personal">
+        <!-- 00 资料横幅 -->
+        <div class="st-hero">
+          <div class="st-hero-l">
+            <div class="st-ava"><span>L</span><i></i></div>
+            <div class="st-hero-meta">
+              <div class="st-kicker mono">PROFILE · 个人设置</div>
+              <h3 class="st-h">lanlan1</h3>
+              <div class="st-hero-sub"><span class="badge">普通用户</span><span class="mono">ID 13</span><!-- 分组按需求隐藏 <span class="st-dot"></span><span>分组 <b class="mono">default</b></span> --></div>
+            </div>
+          </div>
+          <div class="st-hero-r">
+            <div class="st-num st-bal">
+              <div><span>当前余额</span><b class="mono">$1,284.50</b></div>
+              <a class="kc-go" href="#/console:topup">前往充值</a>
+            </div>
+            <!-- 历史消耗 / 请求次数按要求隐藏
+            <div class="st-num"><span>历史消耗</span><b class="mono">$318.20</b></div>
+            <div class="st-num"><span>请求次数</span><b class="mono">12,480</b></div>
+            -->
+          </div>
+        </div>
+
+        <!-- 邀请奖励 / 学员身份申请按要求隐藏
+        <div class="dash-grid" style="margin-top:16px">
+          <div class="panel">
+            <div class="panel-h"><b>邀请奖励</b><span class="meta mono">邀请好友获得额外奖励</span></div>
+            <div class="panel-b" style="display:grid;gap:12px">
+              <div class="pf-stats" style="margin-top:0;padding-top:0;border-top:0;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">
+                <div><span>邀请人数</span><b>7</b></div>
+                <div><span>邀请奖励</span><b class="mono">$38.60</b></div>
+              </div>
+              <div class="cn-bar" style="margin:0;border:0;padding:0"><input readonly value="https://berth.example/r/lanlan1"><button class="chip" data-toast="已复制邀请链接">复制</button></div>
+              <div class="note">好友通过你的链接注册并产生消费后，按比例计入你的余额。</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><b>学员身份申请</b><span class="meta mono">提交申请后由管理员审批</span></div>
+            <div class="panel-b" style="display:grid;gap:12px">
+              <div class="side-row"><span>当前身份</span><b>普通用户</b></div>
+              <div class="side-row"><span>审批状态</span><b>未申请</b></div>
+              <div><button class="btn btn-sm" data-toast="演示环境：学员申请未接入">申请学员身份</button></div>
+              <div class="note">审批通过将发放学员奖励与学员分组。</div>
+            </div>
+          </div>
+        </div>
+        -->
+
+        <!-- 每日签到按要求隐藏
+        <div class="pane-h"><h2>每日签到</h2><span class="meta mono">2026 年 12 月</span></div>
+        <div class="panel"><div class="panel-b" style="display:grid;gap:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
+            <div class="pf-stats" style="margin-top:0;padding-top:0;border-top:0;flex:1;min-width:260px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">
+              <div><span>累计签到</span><b>0 天</b></div>
+              <div><span>本月获得</span><b class="mono">$0</b></div>
+              <div><span>累计获得</span><b class="mono">$0</b></div>
+            </div>
+            <button class="btn btn-solid btn-sm" data-toast="演示环境：签到未接入">立即签到</button>
+          </div>
+          <div class="cal">
+            <span class="cal-w">周日</span><span class="cal-w">周一</span><span class="cal-w">周二</span><span class="cal-w">周三</span><span class="cal-w">周四</span><span class="cal-w">周五</span><span class="cal-w">周六</span>
+            <span class="cal-d off"></span><span class="cal-d off"></span>
+            <span class="cal-d">1</span><span class="cal-d">2</span><span class="cal-d">3</span><span class="cal-d">4</span><span class="cal-d">5</span>
+            <span class="cal-d today">6</span><span class="cal-d">7</span><span class="cal-d">8</span><span class="cal-d">9</span><span class="cal-d">10</span><span class="cal-d">11</span><span class="cal-d">12</span>
+            <span class="cal-d">13</span><span class="cal-d">14</span><span class="cal-d">15</span><span class="cal-d">16</span><span class="cal-d">17</span><span class="cal-d">18</span><span class="cal-d">19</span>
+            <span class="cal-d">20</span><span class="cal-d">21</span><span class="cal-d">22</span><span class="cal-d">23</span><span class="cal-d">24</span><span class="cal-d">25</span><span class="cal-d">26</span>
+            <span class="cal-d">27</span><span class="cal-d">28</span><span class="cal-d">29</span><span class="cal-d">30</span><span class="cal-d">31</span><span class="cal-d off">1</span><span class="cal-d off">2</span>
+          </div>
+          <div class="note">每日签到可获得随机额度奖励 · 签到奖励将直接添加到您的账户余额 · 每日仅可签到一次，请勿重复签到</div>
+        </div></div>
+        -->
+
+        <!-- 01 账户绑定 -->
+        <section>
+          <div class="st-sh"><em class="mono">01</em><h4>账户绑定</h4><span>用于登录、找回与通知的渠道</span></div>
+          <div class="st-grid">
+            <div class="st-tile on"><div class="st-ico">邮</div><div class="st-tl"><b>邮箱</b><span class="mono">lanlan1@example.com</span></div><div class="st-tr"><span class="badge ok">已绑定</span><button class="st-link" data-toast="演示环境：换绑未接入">修改</button></div></div>
+            <div class="st-tile on"><div class="st-ico">手</div><div class="st-tl"><b>手机号</b><span class="mono">138****6688</span></div><div class="st-tr"><span class="badge ok">已绑定</span><button class="st-link" data-toast="演示环境：换绑未接入">修改</button></div></div>
+            <div class="st-tile on"><div class="st-ico">微</div><div class="st-tl"><b>微信</b><span>已启用 · 可用于快捷登录</span></div><div class="st-tr"><span class="badge ok">已启用</span><button class="st-link" data-toast="演示环境：解绑未接入">解绑</button></div></div>
+            <div class="st-tile"><div class="st-ico">G</div><div class="st-tl"><b>GitHub</b><span>未绑定</span></div><div class="st-tr"><button class="st-link" data-toast="演示环境：OAuth 未接入">绑定</button></div></div>
+            <div class="st-tile"><div class="st-ico">D</div><div class="st-tl"><b>Discord</b><span>未绑定</span></div><div class="st-tr"><button class="st-link" data-toast="演示环境：OAuth 未接入">绑定</button></div></div>
+            <div class="st-tile"><div class="st-ico">O</div><div class="st-tl"><b>OIDC</b><span>未绑定 · 企业统一身份</span></div><div class="st-tr"><button class="st-link" data-toast="演示环境：OAuth 未接入">绑定</button></div></div>
+            <div class="st-tile"><div class="st-ico">T</div><div class="st-tl"><b>Telegram</b><span>未绑定</span></div><div class="st-tr"><button class="st-link" data-toast="演示环境：OAuth 未接入">绑定</button></div></div>
+            <div class="st-tile"><div class="st-ico">L</div><div class="st-tl"><b>LinuxDO</b><span>未绑定</span></div><div class="st-tr"><button class="st-link" data-toast="演示环境：OAuth 未接入">绑定</button></div></div>
+          </div>
+        </section>
+
+        <!-- 02 安全设置 -->
+        <section>
+          <div class="st-sh"><em class="mono">02</em><h4>安全设置</h4><span>密码与登录保护</span></div>
+          <div class="st-card">
+            <div class="st-row">
+              <div class="st-row-t"><b>登录密码</b><span>上次修改 2026-11-02 · 建议每 90 天更换一次</span></div>
+            </div>
+            <div class="st-pw">
+              <input type="password" placeholder="当前密码">
+              <input type="password" placeholder="新密码（至少 8 位）">
+              <input type="password" placeholder="确认新密码">
+              <button class="btn btn-solid btn-sm" data-toast="演示环境：改密未接入">更新密码</button>
+            </div>
+            <div class="st-row">
+              <div class="st-row-t"><b>两步验证</b><span>登录时要求输入动态验证码；修改密码后其他设备将被强制下线</span></div>
+              <button class="sw" type="button" aria-label="两步验证"></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03 登录会话 -->
+        <section>
+          <div class="st-sh"><em class="mono">03</em><h4>登录会话</h4><span>异常登录可立即下线</span></div>
+          <div class="st-sess">
+            <div class="st-sess-i"><div class="st-dev">WIN</div><div class="st-sess-t"><b>Chrome · Windows</b><span class="mono">127.0.0.1 · 密码登录 · 刚刚</span></div><span class="badge ok">当前设备</span></div>
+            <div class="st-sess-i"><div class="st-dev">MAC</div><div class="st-sess-t"><b>Safari · macOS</b><span class="mono">10.8.4.12 · 密码登录 · 昨天 21:04</span></div><button class="st-link" data-toast="演示环境：登出未接入">下线</button></div>
+          </div>
+          <div class="st-foot"><span>发现可疑登录？可一键退出其他设备。</span><button class="st-link" data-toast="演示环境：登出未接入">退出其他会话</button></div>
+        </section>
+
+        <!-- 04 偏好设置 -->
+        <section>
+          <div class="st-sh"><em class="mono">04</em><h4>偏好设置</h4><span>界面语言、通知与边栏行为</span></div>
+          <div class="st-seg" data-ptabs="pref">
+            <button class="on" data-pane="pref:name" type="button">显示名称</button>
+            <button data-pane="pref:lang" type="button">语言偏好</button>
+            <button data-pane="pref:other" type="button">通知配置</button>
+            <button data-pane="pref:side" type="button">边栏</button>
+          </div>
+          <div class="st-card" data-ppane="pref:name">
+            <div class="st-row">
+              <div class="st-row-t"><b>显示名称</b><span>设置在界面中展示的个人名称，不影响登录用户名</span></div>
+              <div class="st-ctl"><input value="lanlan1"><button class="btn btn-sm" data-toast="演示环境：保存未接入">保存</button></div>
+            </div>
+          </div>
+          <div class="st-card" data-ppane="pref:lang" hidden>
+            <div class="st-row">
+              <div class="st-row-t"><b>界面语言</b><span>同步到您登录的所有设备，并影响 API 返回的错误消息语言</span></div>
+              <div class="st-ctl"><select><option>简体中文</option><option>English</option><option>日本語</option></select></div>
+            </div>
+          </div>
+          <div class="st-card" data-ppane="pref:other" hidden>
+            <div class="st-row"><div class="st-row-t"><b>邮件通知</b><span>额度预警与账单变动发送到绑定邮箱</span></div><button class="sw on" type="button" aria-label="邮件通知"></button></div>
+            <div class="st-row"><div class="st-row-t"><b>Webhook 通知</b><span>推送到自定义回调地址</span></div><button class="sw" type="button" aria-label="Webhook通知"></button></div>
+            <div class="st-row"><div class="st-row-t"><b>Bark 通知</b><span>推送到 iPhone 的 Bark 应用</span></div><button class="sw" type="button" aria-label="Bark通知"></button></div>
+            <div class="st-row"><div class="st-row-t"><b>Gotify 通知</b><span>推送到自托管 Gotify 服务</span></div><button class="sw" type="button" aria-label="Gotify通知"></button></div>
+            <div class="st-row"><div class="st-row-t"><b>额度预警阈值</b><span>余额低于该金额时触发通知</span></div><div class="st-ctl"><input value="1" style="min-width:90px;width:90px"><span class="mono" style="color:var(--muted)">$</span></div></div>
+            <div class="st-row"><div class="st-row-t"><b>通知邮箱</b><span>留空则使用账号绑定的邮箱</span></div><div class="st-ctl"><input placeholder="lanlan1@example.com"><button class="btn btn-sm" data-toast="演示环境：保存未接入">保存</button></div></div>
+          </div>
+          <div class="st-card" data-ppane="pref:side" hidden>
+            <div class="st-row"><div class="st-row-t"><b>进入控制台时收起侧边栏</b><span>需要时再展开</span></div><button class="sw" type="button" aria-label="收起侧边栏"></button></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="csub" id="cs-routing">
+        <div class="cn-cards">
+          <div class="cn-card"><div class="t">路由模式</div><div class="v" style="font-size:15px">速度优先</div><div class="s">按首字延迟 + 成功率选择渠道</div></div>
+          <div class="cn-card"><div class="t">兜底策略</div><div class="v" style="font-size:15px">失败自动切换</div><div class="s">最多重试 2 次</div></div>
+          <div class="cn-card"><div class="t">本月节省</div><div class="v">$42.60</div><div class="s">相对固定渠道的估算</div></div>
+        </div>
+        <div class="panel" style="margin-top:16px"><div class="panel-b" style="display:grid;gap:12px">
+          <div><div class="side-row" style="border:0;padding:0"><span>路由模式</span><b>速度优先</b></div>
+            <div class="cn-tabs" style="margin-top:10px"><button class="chip" aria-pressed="true" data-toast="已切换 速度优先">速度优先</button><button class="chip" aria-pressed="false" data-toast="已切换 价格优先">价格优先</button><button class="chip" aria-pressed="false" data-toast="已切换 成功率优先">成功率优先</button></div></div>
+          <div class="side-row"><span>首选分组</span><b>default</b></div>
+          <div class="side-row"><span>允许回退到其他分组</span><b>开启</b></div>
+          <div class="side-row"><span>单次请求超时</span><b class="mono">120 s</b></div>
+          <div class="side-row"><span>失败重试</span><b>2 次 · 自动换渠道</b></div>
+          <div class="side-row"><span>模型白名单</span><b>deepseek-v3.2 / glm-4.6 / minimax-m2</b></div>
+          <div class="side-row"><span>生效范围</span><b>当前账号全部密钥</b></div>
+          <div><button class="btn btn-sm" data-toast="演示环境：保存未接入">保存设置</button></div>
+          <div class="note">智能路由只影响本账号请求的渠道选择，不改动平台统一计价。</div>
+        </div></div>
+      </div>
+
+      <div class="csub" id="cs-sd">
+        <div class="cn-bar"><span class="meta mono">SD 素材库 · 生成结果自动归档</span>
+          <input placeholder="搜索提示词 / 任务 ID">
+          <button class="chip" data-toast="演示环境：检索未接入">搜索</button>
+          <button class="btn btn-sm" data-toast="演示环境：上传未接入">上传素材</button>
+        </div>
+        <div class="cn-cards" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+          <div class="cn-card"><div class="t">素材 #001</div><div class="v" style="font-size:13px">seedream · 1024×1024</div><div class="s">11-29 21:40 <button class="chip" data-toast="演示环境：预览未接入">预览</button></div></div>
+          <div class="cn-card"><div class="t">素材 #002</div><div class="v" style="font-size:13px">flux · 1536×1024</div><div class="s">11-29 20:08 <button class="chip" data-toast="演示环境：预览未接入">预览</button></div></div>
+          <div class="cn-card"><div class="t">素材 #003</div><div class="v" style="font-size:13px">seedream · 1024×1024</div><div class="s">11-28 18:44 <button class="chip" data-toast="演示环境：预览未接入">预览</button></div></div>
+        </div>
+        <div class="panel" style="margin-top:16px"><div class="empty">素材按任务自动归档，可批量下载或清理<br><span class="mid">仅保留最近 90 天的生成结果</span></div></div>
+      </div>
+
+    </div>
+  </div>
+</section>

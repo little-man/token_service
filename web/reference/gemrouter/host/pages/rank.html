@@ -1,0 +1,57 @@
+<section class="page" id="p-rank">
+  <div class="wrap phead">
+    <div class="crumb"><i></i>模型排行榜 · Model Rankings</div>
+    <h1>谁在跑得更多，<em>谁在跑得更稳</em></h1>
+    <p class="plede">按调用量与成功率排出的模型与供应商视图。数据每 5 分钟同步一次，只统计平台的真实调用，不含合成流量。</p>
+    <div class="pmeta"><span><span class="demo-tag">DEMO</span> 演示数据</span><span>统计周期：今日 / 本周 / 本月 / 本年</span><span>口径：成功调用 · 计费 token</span></div>
+  </div>
+  <div class="wrap">
+    <div class="cn-tabs" data-group="rk" style="margin-top:22px">
+      <button class="chip" aria-pressed="true" data-toast="已切换到 今日">今日</button>
+      <button class="chip" aria-pressed="false" data-toast="已切换到 本周">本周</button>
+      <button class="chip" aria-pressed="false" data-toast="已切换到 本月">本月</button>
+      <button class="chip" aria-pressed="false" data-toast="已切换到 本年">本年</button>
+    </div>
+    <div class="cn-tabs" data-group="rk2">
+      <button class="chip" aria-pressed="true" data-toast="已筛选 全部">全部</button>
+      <button class="chip" aria-pressed="false" data-toast="已筛选 文本">文本</button>
+      <button class="chip" aria-pressed="false" data-toast="已筛选 图片">图片</button>
+      <button class="chip" aria-pressed="false" data-toast="已筛选 视频">视频</button>
+    </div>
+
+    <div class="pane-h" style="margin-top:20px"><h2>热门模型</h2><span class="meta mono">按调用次数排序 · TOP 20</span></div>
+    <div class="panel"><div style="overflow-x:auto"><table class="tbl">
+      <thead><tr><th style="width:8%">排名</th><th style="width:26%">模型</th><th style="width:14%">供应商</th><th style="width:12%">调用次数</th><th style="width:12%">成功率</th><th style="width:14%">平均延迟</th><th style="width:14%">趋势</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">01</td><td>deepseek-v3.2<span class="mid">旗舰 · 文本</span></td><td>深度求索</td><td class="mono">2,841,092</td><td class="mono">99.7%</td><td class="mono">412 ms</td><td><span class="badge ok">↑ 2</span></td></tr>
+        <tr><td class="mono">02</td><td>glm-4.6<span class="mid">旗舰 · 文本</span></td><td>智谱</td><td class="mono">1,904,338</td><td class="mono">99.5%</td><td class="mono">436 ms</td><td><span class="badge ok">↑ 1</span></td></tr>
+        <tr><td class="mono">03</td><td>minimax-m2<span class="mid">高速 · 文本</span></td><td>MiniMax</td><td class="mono">1,206,741</td><td class="mono">99.3%</td><td class="mono">388 ms</td><td><span class="badge">持平</span></td></tr>
+        <tr><td class="mono">04</td><td>qwen3-max<span class="mid">旗舰 · 文本</span></td><td>阿里云</td><td class="mono">986,220</td><td class="mono">99.1%</td><td class="mono">486 ms</td><td><span class="badge warn">↓ 1</span></td></tr>
+        <tr><td class="mono">05</td><td>doubao-seedance<span class="mid">视频生成</span></td><td>豆包</td><td class="mono">642,118</td><td class="mono">98.6%</td><td class="mono">异步任务</td><td><span class="badge ok">↑ 3</span></td></tr>
+      </tbody>
+    </table></div></div>
+
+    <div class="dash-grid" style="margin-top:22px">
+      <div class="panel">
+        <div class="panel-h"><b>供应商份额</b><span class="meta mono">按调用量</span></div>
+        <div class="panel-b" style="display:grid;gap:12px">
+          <div><div class="side-row" style="border:0;padding:0"><span>深度求索</span><b>38.2%</b></div><div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:38.2%;background:var(--navy)"></i></div></div>
+          <div><div class="side-row" style="border:0;padding:0"><span>智谱</span><b>24.6%</b></div><div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:24.6%;background:var(--navy2)"></i></div></div>
+          <div><div class="side-row" style="border:0;padding:0"><span>MiniMax</span><b>18.4%</b></div><div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:18.4%;background:var(--navy2)"></i></div></div>
+          <div><div class="side-row" style="border:0;padding:0"><span>阿里云</span><b>12.1%</b></div><div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:12.1%;background:var(--ink2)"></i></div></div>
+          <div><div class="side-row" style="border:0;padding:0"><span>豆包</span><b>6.7%</b></div><div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:6.7%;background:var(--ink2)"></i></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><b>排名变动</b><span class="meta mono">对比上一周期</span></div>
+        <div class="panel-b" style="display:grid;gap:10px">
+          <div class="side-row"><span>↑ deepseek-v3.2</span><b>+2 位</b></div>
+          <div class="side-row"><span>↑ doubao-seedance</span><b>+3 位</b></div>
+          <div class="side-row"><span>↓ qwen3-max</span><b>-1 位</b></div>
+          <div class="side-row"><span>↓ kimi-k2</span><b>-2 位</b></div>
+          <div class="note">排名只反映平台内调用结构，不代表模型能力的绝对高低。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

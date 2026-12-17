@@ -35,7 +35,7 @@ export default function HomeMotionRegion({
           root.dataset.revealed = 'true';
         sync();
       },
-      { threshold: 0.01 },
+      { threshold: [0, 0.12] },
     );
     observer.observe(root);
     preference.addEventListener('change', sync);

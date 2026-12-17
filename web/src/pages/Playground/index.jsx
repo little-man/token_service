@@ -179,6 +179,8 @@ const Playground = () => {
   const isMobile = useIsMobile();
   const styleState = { isMobile };
   const [searchParams] = useSearchParams();
+  const playgroundQueryKey = searchParams.toString();
+  const playgroundQueryStateRef = useRef(null);
   const modeMessagesRef = useRef({
     text: [],
     image: [],
@@ -419,6 +421,66 @@ const Playground = () => {
     setStatus,
   );
 
+  // 每个查询串只应用一次：场景先切换，待对应模型列表刷新后再校验并预选模型。
+  useEffect(() => {
+    const params = new URLSearchParams(playgroundQueryKey);
+    const requestedModel = String(params.get('model') || '').trim();
+    const scene = params.get('scene');
+    const sceneMode = ['text', 'image', 'video'].includes(scene)
+      ? scene
+      : scene === 'audio'
+        ? 'text'
+        : null;
+    const targetMode =
+      hideMediaTabs && (sceneMode === 'image' || sceneMode === 'video')
+        ? 'text'
+        : sceneMode;
+    let queryState = playgroundQueryStateRef.current;
+    if (!queryState || queryState.key !== playgroundQueryKey) {
+      queryState = {
+        key: playgroundQueryKey,
+        sceneApplied: false,
+        modelApplied: !requestedModel,
+        modelsBeforeScene: null,
+        waitingForSceneModels: false,
+      };
+      playgroundQueryStateRef.current = queryState;
+    }
+
+    if (!queryState.sceneApplied) {
+      queryState.sceneApplied = true;
+      if (targetMode && (inputs.display_mode || 'text') !== targetMode) {
+        queryState.modelsBeforeScene = models;
+        queryState.waitingForSceneModels = Boolean(requestedModel);
+        handleInputChange('display_mode', targetMode);
+      }
+    }
+
+    if (queryState.modelApplied) return;
+    if (queryState.waitingForSceneModels) {
+      // useDataLoader 会在 display_mode 变化后生成新列表，不能使用旧模式列表判断模型是否存在。
+      if (models === queryState.modelsBeforeScene) return;
+      queryState.waitingForSceneModels = false;
+    }
+    // 空数组也可能表示模型仍在加载；保留查询，待首批可用模型到达后再处理。
+    if (models.length === 0) return;
+
+    const modelExists = models.some(
+      (option) => option?.value === requestedModel,
+    );
+    if (modelExists && inputs.model !== requestedModel) {
+      handleInputChange('model', requestedModel);
+    }
+    queryState.modelApplied = true;
+  }, [
+    playgroundQueryKey,
+    models,
+    hideMediaTabs,
+    inputs.display_mode,
+    inputs.model,
+    handleInputChange,
+  ]);
+
   useEffect(() => {
     const displayMode = inputs.display_mode || 'text';
     if ((displayMode === 'image' || displayMode === 'video') && inputs.stream) {
@@ -602,9 +664,9 @@ const Playground = () => {
             const allowMedia =
               mode === 'text' || mode === 'image' || mode === 'video';
             if (allowMedia) {
-              const validImageUrls = getPlaygroundSidebarImageUrls(inputs).filter(
-                (url) => String(url || '').trim() !== '',
-              );
+              const validImageUrls = getPlaygroundSidebarImageUrls(
+                inputs,
+              ).filter((url) => String(url || '').trim() !== '');
               if (validImageUrls.length > 0) {
                 const textContent = getTextContent(messages[i]) || '示例消息';
                 const content = buildMessageContent(

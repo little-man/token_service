@@ -1,0 +1,42 @@
+<section class="page" id="p-docs">
+  <div class="wrap phead">
+    <div class="crumb"><i></i>API 文档 · 建设中</div>
+    <h1>一条 base_url，<br>换掉就能<em>跑起来</em></h1>
+    <p class="plede">接口与 OpenAI 规范一致：同一个 SDK、同一套消息结构，只改 base_url 与密钥。完整文档站正在搭建，先放出接入要点。</p>
+    <div class="pmeta"><span>OpenAI 兼容</span><span>流式 SSE</span><span>多区域节点</span></div>
+  </div>
+
+  <div class="wrap docs-grid">
+    <aside class="docs-nav">
+      <a href="#/docs" data-toast="文档站建设中，本节为占位">快速开始</a>
+      <a href="#/docs" data-toast="文档站建设中，本节为占位">认证与密钥</a>
+      <a href="#/docs" data-toast="文档站建设中，本节为占位">对话补全</a>
+      <a href="#/docs" data-toast="文档站建设中，本节为占位">图像与视频</a>
+      <a href="#/docs" data-toast="文档站建设中，本节为占位">错误码</a>
+      <a href="#/docs" data-toast="文档站建设中，本节为占位">安全与合规</a>
+    </aside>
+    <div class="docs-body">
+      <div class="docs-wip">文档站正在建设中，本节为占位页，正式版将补齐参数表、错误码与各语言示例。</div>
+      <h3>快速开始</h3>
+      <p>把 base_url 指向我们的网关，其余代码保持原样。密钥在控制台创建，可按项目与环境分别签发。</p>
+      <div class="docs-code">from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.gemrouter.ai/v1",
+    api_key=os.environ["GEMROUTER_KEY"],
+)
+
+resp = client.chat.completions.create(
+    model="deepseek-v3.1",
+    messages=[{"role": "user", "content": "Hello!"}],
+    stream=True,
+)</div>
+      <h3 style="margin-top:18px">为什么敢把业务放上来</h3>
+      <div class="docs-trust">
+        <div>多区域边缘节点直连，海内外客户共用同一套接口与同一份账单。</div>
+        <div>上游模型与算力均有正式授权，可出具授权与上游清单说明。</div>
+        <div>独立密钥与私有网关，调用日志、用量与审计表可按需导出。</div>
+      </div>
+    </div>
+  </div>
+</section>

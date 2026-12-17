@@ -29,6 +29,7 @@ import { TABLE_COMPACT_MODES_KEY } from '../constants/common.constant';
 import { USER_ROLES } from '../constants/user.constants';
 import { MOBILE_BREAKPOINT } from '../hooks/common/useIsMobile';
 import { normalizeLanguage } from '../i18n/language';
+import { isGemrouterSite } from './publicSite';
 
 const HTMLToastContent = ({ htmlContent }) => {
   return <div dangerouslySetInnerHTML={{ __html: htmlContent }} />;
@@ -148,6 +149,7 @@ export function parseCommissionPercentStringToBps(s) {
 }
 
 export function getSystemName(language) {
+  if (isGemrouterSite) return 'gemrouter';
   const lang = normalizeLanguage(
     language || localStorage.getItem('i18nextLng') || 'zh-CN',
   );
@@ -168,6 +170,7 @@ export function getSystemName(language) {
 }
 
 export function getLogo() {
+  if (isGemrouterSite) return '/gemrouter-favicon.svg';
   let logo = localStorage.getItem('logo');
   if (!logo) return '/logo.png';
   return logo;
@@ -181,7 +184,8 @@ export function getUserIdFromLocalStorage() {
 }
 
 export function getFooterHTML() {
-  return localStorage.getItem('footer_html');
+  const footer = localStorage.getItem('footer_html');
+  return footer && footer !== 'undefined' && footer !== 'null' ? footer : '';
 }
 
 export async function copy(text) {

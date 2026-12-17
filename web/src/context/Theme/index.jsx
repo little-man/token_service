@@ -24,6 +24,9 @@ import {
   useState,
   useEffect,
 } from 'react';
+import { isGemrouterSite } from '../../helpers/publicSite';
+
+const defaultTheme = isGemrouterSite ? 'dark' : 'auto';
 
 const ThemeContext = createContext(null);
 export const useTheme = () => useContext(ThemeContext);
@@ -47,9 +50,9 @@ const getSystemTheme = () => {
 export const ThemeProvider = ({ children }) => {
   const [theme, _setTheme] = useState(() => {
     try {
-      return localStorage.getItem('theme-mode') || 'auto';
+      return localStorage.getItem('theme-mode') || defaultTheme;
     } catch {
-      return 'auto';
+      return defaultTheme;
     }
   });
 
@@ -85,6 +88,19 @@ export const ThemeProvider = ({ children }) => {
       body.removeAttribute('theme-mode');
       document.documentElement.classList.remove('dark');
     }
+    document.documentElement.style.colorScheme = actualTheme;
+    document
+      .querySelector("meta[name='theme-color']")
+      ?.setAttribute(
+        'content',
+        actualTheme === 'dark'
+          ? isGemrouterSite
+            ? '#0C0C0E'
+            : '#050816'
+          : isGemrouterSite
+            ? '#F5F7FA'
+            : '#ffffff',
+      );
   }, [actualTheme]);
 
   const setTheme = useCallback((newTheme) => {
@@ -97,7 +113,7 @@ export const ThemeProvider = ({ children }) => {
       // 新的字符串参数支持 'light', 'dark', 'auto'
       themeValue = newTheme;
     } else {
-      themeValue = 'auto';
+      themeValue = defaultTheme;
     }
 
     _setTheme(themeValue);

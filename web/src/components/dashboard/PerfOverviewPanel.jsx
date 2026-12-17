@@ -31,6 +31,7 @@ import {
   getSuccessRateColor,
 } from '../../helpers/perfMetrics';
 import { pickPerfLeaders } from '../../helpers/rankings';
+import { getRankingsPath } from '../../helpers/publicSite';
 import PerfMetricLabel from '../table/model-pricing/components/PerfMetricLabel';
 
 const { Text, Title } = Typography;
@@ -143,7 +144,7 @@ const PerfOverviewPanel = ({ CARD_PROPS, t: propT }) => {
               onClick={load}
             />
             {rankingsEnabled ? (
-              <Link to='/rankings'>
+              <Link to={getRankingsPath()}>
                 <Button size='small' theme='borderless'>
                   {t('模型排行榜')}
                 </Button>

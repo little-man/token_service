@@ -1,0 +1,127 @@
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="auth" id="authModal" aria-hidden="true">
+  <div class="auth-mask" data-auth-close></div>
+  <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button class="auth-x" type="button" data-auth-close aria-label="关闭">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="ath-brand"><i></i><span>gemrouter</span></div>
+    <h2 class="ath-h" id="authTitle" data-en="Sign in to gemrouter">登录 gemrouter</h2>
+    <p class="ath-sub" data-en="One key, every flagship model. Billing by usage, unified in USD.">一个 Key 接入全部主力模型，按量计费，统一以 USD 结算。</p>
+
+    <div class="ath-tabs" role="tablist" aria-label="登录或注册">
+      <button type="button" class="on" role="tab" aria-selected="true" data-tab="login" data-en="Sign in">登录</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="signup" data-en="Sign up">注册</button>
+    </div>
+
+    <form class="ath-pane" data-pane="login" novalidate>
+      <label class="ath-fld"><span data-en="Email">邮箱</span>
+        <input type="email" name="email" placeholder="you@company.com" autocomplete="email"></label>
+      <label class="ath-fld"><span data-en="Password">密码</span>
+        <input type="password" name="password" placeholder="至少 8 位字符" autocomplete="current-password" data-en-ph="At least 8 characters"></label>
+      <div class="ath-row">
+        <label class="ath-chk"><input type="checkbox" checked><span data-en="Remember me">记住我</span></label>
+        <button type="button" class="ath-lnk" data-pane-toast="已发送重置链接（演示）" data-en="Forgot password?">忘记密码？</button>
+      </div>
+      <button class="ath-go" type="submit" data-en="Sign in">登录</button>
+      <div class="ath-split"><i></i><span data-en="or">或</span><i></i></div>
+      <div class="ath-oauth">
+        <button type="button" data-pane-toast="Google 登录未接入（演示）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4c-.2 1.2-1 2.3-2.1 3v2.5h3.4c2-1.8 3.1-4.5 3.1-7.3z"/><path d="M12 22c2.8 0 5.1-.9 6.8-2.5l-3.4-2.5c-.9.6-2.1 1-3.4 1-2.7 0-4.9-1.8-5.7-4.2H2.8v2.6C4.5 19.6 7.9 22 12 22z"/><path d="M6.3 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.3.3-1.8v-2.6H2.8C2.1 10.6 1.7 11.8 1.7 13c0 1.2.4 2.4 1.1 3.4l3.5-2.6z"/><path d="M12 6.1c1.5 0 2.9.5 3.9 1.5l2.9-2.9C17.1 3.2 14.8 2.2 12 2.2 7.9 2.2 4.5 4.6 2.8 7.6l3.5 2.6c.8-2.4 3-4.1 5.7-4.1z"/></svg>
+          <span>Google</span></button>
+        <button type="button" data-pane-toast="GitHub 登录未接入（演示）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.9c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1.5.9 1.6 2.4 1.1 3 .8.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.8 1a9.6 9.6 0 0 0 5 0c2-1.3 2.8-1 2.8-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.8v2.7c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>
+          <span>GitHub</span></button>
+      </div>
+      <div class="ath-note" role="status"></div>
+      <div class="ath-foot"><b data-en="New to gemrouter?">还没有账号？</b>
+        <button type="button" class="ath-lnk" data-tab-jump="signup" data-en="Create an account">免费创建账号</button></div>
+    </form>
+
+    <form class="ath-pane" data-pane="signup" hidden novalidate>
+      <label class="ath-fld"><span data-en="Work email">工作邮箱</span>
+        <input type="email" name="email" placeholder="you@company.com" autocomplete="email"></label>
+      <label class="ath-fld"><span data-en="Password">密码</span>
+        <input type="password" name="password" placeholder="至少 8 位字符" autocomplete="new-password" data-en-ph="At least 8 characters"></label>
+      <label class="ath-fld"><span data-en="Company (optional)">公司 / 团队（可选）</span>
+        <input type="text" name="company" placeholder="团队或公司名称" data-en-ph="Team or company name"></label>
+      <p class="ath-legal"><span data-en="By continuing you agree to the ">继续即表示同意</span><a class="ath-legal-lnk" href="javascript:void(0)" data-legal="terms" data-en="Terms of Service">《服务条款》</a><span data-en=" and the ">与</span><a class="ath-legal-lnk" href="javascript:void(0)" data-legal="privacy" data-en="Privacy Policy">《隐私政策》</a><span data-en=".">。</span></p>
+      <button class="ath-go" type="submit" data-en="Create account">创建账号</button>
+      <div class="ath-split"><i></i><span data-en="or">或</span><i></i></div>
+      <div class="ath-oauth">
+        <button type="button" data-pane-toast="Google 注册未接入（演示）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4c-.2 1.2-1 2.3-2.1 3v2.5h3.4c2-1.8 3.1-4.5 3.1-7.3z"/><path d="M12 22c2.8 0 5.1-.9 6.8-2.5l-3.4-2.5c-.9.6-2.1 1-3.4 1-2.7 0-4.9-1.8-5.7-4.2H2.8v2.6C4.5 19.6 7.9 22 12 22z"/><path d="M6.3 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.3.3-1.8v-2.6H2.8C2.1 10.6 1.7 11.8 1.7 13c0 1.2.4 2.4 1.1 3.4l3.5-2.6z"/><path d="M12 6.1c1.5 0 2.9.5 3.9 1.5l2.9-2.9C17.1 3.2 14.8 2.2 12 2.2 7.9 2.2 4.5 4.6 2.8 7.6l3.5 2.6c.8-2.4 3-4.1 5.7-4.1z"/></svg>
+          <span>Google</span></button>
+        <button type="button" data-pane-toast="GitHub 注册未接入（演示）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.9c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1.5.9 1.6 2.4 1.1 3 .8.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.8 1a9.6 9.6 0 0 0 5 0c2-1.3 2.8-1 2.8-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.8v2.7c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>
+          <span>GitHub</span></button>
+      </div>
+      <div class="ath-note" role="status"></div>
+      <div class="ath-foot"><b data-en="Already have an account?">已有账号？</b>
+        <button type="button" class="ath-lnk" data-tab-jump="login" data-en="Sign in">直接登录</button></div>
+    </form>
+  </div>
+</div>
+<div class="cx-mask" id="cxMask" aria-hidden="true">
+  <div class="cx-dlg" role="dialog" aria-modal="true" aria-labelledby="cxTitle">
+    <div class="cx-head">
+      <div>
+        <h3 id="cxTitle">快速开始</h3>
+        <p class="cx-sub"><b id="cxModelName">deepseek-v3.1</b><i class="cx-dot">·</i><span>接入你的应用：复制接口地址、选一枚密钥，发出第一个请求。</span></p>
+      </div>
+      <button class="cx-x" id="cxClose" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="cx-body">
+      <div class="cx-row"><span class="cx-k">API 地址</span><code id="cxUrl">https://api.gemrouter.ai/v1</code><button class="cx-cp" id="cxUrlCopy" type="button">复制</button></div>
+      <div class="cx-row"><span class="cx-k">模型</span><code id="cxModel">deepseek-v3.1</code><button class="cx-cp" id="cxModelCopy" type="button">复制</button></div>
+      <div class="cx-row"><span class="cx-k">密钥名称</span>
+        <select id="cxKeySel"></select>
+        <button class="cx-cp" id="cxKeyMgr" type="button">管理密钥</button>
+      </div>
+      <div class="cx-row"><span class="cx-k">密钥内容</span>
+        <code id="cxKeyVal" class="cx-masked">sk-gr-••••••••-4a19</code>
+        <button class="cx-cp" id="cxEye" type="button">显示</button>
+        <button class="cx-cp" id="cxKeyCopy" type="button">复制完整密钥</button>
+      </div>
+      <div class="cx-lang" id="cxLang">
+        <button data-lang="curl" class="on" type="button">cURL</button>
+        <button data-lang="python" type="button">Python</button>
+        <button data-lang="ts" type="button">TypeScript</button>
+        <button data-lang="node" type="button">Node.js</button>
+        <button data-lang="go" type="button">Go</button>
+        <button data-lang="java" type="button">Java</button>
+        <button data-lang="php" type="button">PHP</button>
+        <button class="cx-cp cx-cp-r" id="cxCodeCopy" type="button">复制代码</button>
+      </div>
+      <pre class="cx-code" id="cxCode"></pre>
+      <div class="cx-foot">
+        <span class="cx-bill">计费 · 输入 <b id="cxIn">$0.25</b>/1M · 输出 <b id="cxOut">$1.00</b>/1M</span>
+        <div class="cx-act">
+          <button class="go ghost" id="cxTry" type="button">在线体验</button>
+          <button class="go" id="cxToConsole" type="button">管理密钥</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="pm-mask" id="pmMask" aria-hidden="true">
+  <div class="pm-dlg" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+    <div class="pm-head">
+      <h3 id="pmTitle">储值明细</h3>
+      <button class="pm-x" id="pmClose" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="pm-rows">
+      <div class="pm-row"><span>增加余额</span><b id="pmAmt">$500.00</b></div>
+      <div class="pm-row"><span>平台手续费</span><b>$0.00</b></div>
+      <div class="pm-row"><span>赠送余额</span><b class="lime" id="pmBonus">+$30.00</b></div>
+    </div>
+    <div class="pm-total"><span>本次支付</span><b id="pmPay">$500.00 <small>USD</small></b></div>
+    <div class="pm-pay">
+      <button class="pay on" type="button">
+        <i class="payico">S</i><span>Stripe<small>银行卡 · Apple Pay · Google Pay</small></span><em><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2"><path d="M20 6L9 17l-5-5"/></svg></em>
+      </button>
+    </div>
+    <button class="pm-go" id="pmGo" type="button">使用 Stripe 继续</button>
+    <p class="pm-note">无平台手续费，付款确认后全额到账 · 结账链接将在 30 分钟后失效</p>
+  </div>
+</div>

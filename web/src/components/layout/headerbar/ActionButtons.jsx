@@ -43,6 +43,7 @@ import {
   supportedLanguages,
 } from '../../../i18n/language';
 import { USER_ROLES } from '../../../constants/user.constants';
+import { getModelMarketPath } from '../../../helpers/publicSite';
 
 const ChangelogSideSheet = lazy(() => import('./ChangelogSideSheet'));
 
@@ -283,7 +284,7 @@ const ActionButtons = ({
       setQuickSearchVisible(true);
       return;
     }
-    navigate('/pricing');
+    navigate(getModelMarketPath());
   };
 
   return (

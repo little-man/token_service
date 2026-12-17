@@ -35,3 +35,14 @@
 bunx eslint src/components/home/landing/*.{js,jsx}
 bun run build
 ```
+
+## Gemrouter 公开页
+
+`components/home/gemrouter/` 是独立的新版首页，`pages/Gemrouter/` 提供模型、服务、体验和联系入口，`components/layout/public/` 提供公开页顶栏与页脚。旧版 `HomeLanding` 保留用于兼容和回滚。
+
+- 构建环境变量 `VITE_PUBLIC_SITE_VERSION=gemrouter`（默认）启用新版；设为 `legacy` 时恢复旧首页及旧 `/pricing` 模型广场语义。
+- 新版代码示例复用 `code-examples.js`，接口地址来自 `status.server_address` 或当前同源地址，不写死部署域名。
+- 预算估算在后端公式与接口未提供前保持不可用，不生成演示金额结果。
+- 联系表单默认不发送数据。只有部署明确设置 `VITE_CONTACT_API_ENABLED=true` 且后端已实现 `/api/contact` 时才允许提交。
+- `src/i18n/gemrouterKeys.test.js` 检查新版组件在现有 11 个语言包中的 key、非空值和插值占位符。
+- `helpers/publicSite.js` 同时提供 legacy/gemrouter 路由助手与单元测试，新增公开入口时优先复用。

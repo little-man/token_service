@@ -1,0 +1,41 @@
+<section class="page" id="p-market">
+  <div class="wrap phead">
+    <div class="crumb"><i></i>价格透明 · 按量计费</div>
+    <h1>573 个模型，<br>标价即你<em>实际付的钱</em></h1>
+    <p class="plede">下列模型统一经同一个 OpenAI 兼容接口转发。标价直接读取平台计费配置，不含隐藏倍率；同一模型的多个上游，按最低可用价格优先路由。</p>
+    <div class="pmeta"><span>573 个模型</span><span>22 家供应商</span><span>文本 · 图片 · 视频 · 音频 · 嵌入</span><span>计费单位 / 百万 token</span></div>
+  </div>
+
+  <div class="wrap">
+    <div class="mkx-tabs" id="mkxTabs" role="tablist"></div>
+    <div class="mkx-stage">
+      <aside class="mkx-rail">
+        <div class="mkx-blk">
+          <p class="mkx-h" id="mkxHq"></p>
+          <div class="mkx-fld">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+            <input id="mkxQ" type="search" autocomplete="off">
+          </div>
+        </div>
+        <div class="mkx-blk">
+          <p class="mkx-h" id="mkxHv"></p>
+          <ul class="mkx-grp" id="mkxVendor"></ul>
+        </div>
+        <div class="mkx-blk">
+          <p class="mkx-h" id="mkxHp"></p>
+          <ul class="mkx-grp" id="mkxTier"></ul>
+        </div>
+      </aside>
+
+      <div class="mkx-main">
+        <div class="mkx-bar">
+          <span class="mkx-cnt" id="mkxCnt"></span>
+          <div class="mkx-right"><span id="mkxSortL"></span><select id="mkxSort" aria-labelledby="mkxSortL"></select></div>
+        </div>
+        <div class="mkx-cards" id="mkxCards"></div>
+        <div class="mkx-empty" id="mkxEmpty" hidden></div>
+        <p class="mkx-note" id="mkxNote"></p>
+      </div>
+    </div>
+  </div>
+</section>

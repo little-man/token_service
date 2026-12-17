@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 
 import { useMemo } from 'react';
+import { getModelMarketPath, getRankingsPath } from '../../helpers/publicSite';
 
 export const useNavigation = (
   t,
@@ -69,12 +70,12 @@ export const useNavigation = (
       {
         text: t('模型广场'),
         itemKey: 'pricing',
-        to: '/pricing',
+        to: getModelMarketPath(),
       },
       {
         text: t('模型排行榜'),
         itemKey: 'rankings',
-        to: '/rankings',
+        to: getRankingsPath(),
       },
       ...(docsNav?.href
         ? [

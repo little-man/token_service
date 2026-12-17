@@ -1,0 +1,326 @@
+{
+  "source": "D:/Users/s-lizh1/Desktop/原型V30-用户端-首页改版(1).html",
+  "pages": [
+    "home",
+    "market",
+    "trial",
+    "console",
+    "contact",
+    "docs",
+    "rank",
+    "pricing"
+  ],
+  "styles": [
+    {
+      "id": "style-0",
+      "bytes": 22977
+    },
+    {
+      "id": "mkxCss",
+      "bytes": 6651
+    },
+    {
+      "id": "pageXcss",
+      "bytes": 6149
+    },
+    {
+      "id": "v29Css",
+      "bytes": 203
+    },
+    {
+      "id": "brandCss",
+      "bytes": 491
+    },
+    {
+      "id": "vgSpec",
+      "bytes": 11135
+    },
+    {
+      "id": "grUnify",
+      "bytes": 6753
+    },
+    {
+      "id": "grHomeHeadUnify",
+      "bytes": 221
+    },
+    {
+      "id": "grHeadWide",
+      "bytes": 116
+    },
+    {
+      "id": "mkxCardV2",
+      "bytes": 3723
+    },
+    {
+      "id": "mkxCardV3",
+      "bytes": 879
+    },
+    {
+      "id": "consoleAdd",
+      "bytes": 3945
+    },
+    {
+      "id": "v35Guide",
+      "bytes": 6251
+    },
+    {
+      "id": "lightFix3",
+      "bytes": 743
+    },
+    {
+      "id": "lightFix4",
+      "bytes": 3448
+    },
+    {
+      "id": "lightFix5",
+      "bytes": 601
+    },
+    {
+      "id": "lightFix6",
+      "bytes": 1041
+    },
+    {
+      "id": "lightFix7",
+      "bytes": 483
+    },
+    {
+      "id": "trialCss",
+      "bytes": 4640
+    },
+    {
+      "id": "authCss",
+      "bytes": 5010
+    },
+    {
+      "id": "authInk",
+      "bytes": 275
+    },
+    {
+      "id": "skinCss",
+      "bytes": 2595
+    },
+    {
+      "id": "skinBtnCss",
+      "bytes": 670
+    },
+    {
+      "id": "skinPolish2",
+      "bytes": 354
+    },
+    {
+      "id": "v10Css",
+      "bytes": 6390
+    },
+    {
+      "id": "style-25",
+      "bytes": 1000
+    },
+    {
+      "id": "v13Css",
+      "bytes": 9431
+    },
+    {
+      "id": "v14Css",
+      "bytes": 579
+    },
+    {
+      "id": "v15Css",
+      "bytes": 1559
+    },
+    {
+      "id": "v16Css",
+      "bytes": 3542
+    },
+    {
+      "id": "v17Css",
+      "bytes": 1153
+    },
+    {
+      "id": "v18Css",
+      "bytes": 911
+    },
+    {
+      "id": "v19Css",
+      "bytes": 1122
+    },
+    {
+      "id": "v20Css",
+      "bytes": 2503
+    },
+    {
+      "id": "v21Css",
+      "bytes": 2128
+    },
+    {
+      "id": "v22Css",
+      "bytes": 2122
+    },
+    {
+      "id": "v23Css",
+      "bytes": 2208
+    },
+    {
+      "id": "v24Css",
+      "bytes": 727
+    },
+    {
+      "id": "v25Css",
+      "bytes": 567
+    },
+    {
+      "id": "v25Light",
+      "bytes": 692
+    },
+    {
+      "id": "v26Css",
+      "bytes": 3676
+    },
+    {
+      "id": "v28Css",
+      "bytes": 3633
+    },
+    {
+      "id": "v28Css2",
+      "bytes": 109
+    },
+    {
+      "id": "v34TblFit",
+      "bytes": 347
+    },
+    {
+      "id": "v28Css3",
+      "bytes": 64
+    },
+    {
+      "id": "v28Css4",
+      "bytes": 110
+    },
+    {
+      "id": "v28Css5",
+      "bytes": 43
+    },
+    {
+      "id": "v31Kcard",
+      "bytes": 913
+    },
+    {
+      "id": "v33Personal",
+      "bytes": 9063
+    },
+    {
+      "id": "v34DarkContrast",
+      "bytes": 7316
+    },
+    {
+      "id": "homeV2Shell",
+      "bytes": 234
+    }
+  ],
+  "scripts": [
+    {
+      "id": "grDefaultLang",
+      "file": "grDefaultLang.js",
+      "bytes": 96
+    },
+    {
+      "id": "anon-1",
+      "file": "anon-1.js",
+      "bytes": 15383
+    },
+    {
+      "id": "v16TrialJs",
+      "file": "v16TrialJs.js",
+      "bytes": 5764
+    },
+    {
+      "id": "echarts",
+      "file": "echarts.js",
+      "bytes": 1030261
+    },
+    {
+      "id": "anon-4",
+      "file": "anon-4.js",
+      "bytes": 12743
+    },
+    {
+      "id": "i18n",
+      "file": "i18n.js",
+      "bytes": 136603
+    },
+    {
+      "id": "grHost",
+      "file": "grHost.js",
+      "bytes": 1939
+    },
+    {
+      "id": "authJs",
+      "file": "authJs.js",
+      "bytes": 5003
+    },
+    {
+      "id": "skinHost",
+      "file": "skinHost.js",
+      "bytes": 1606
+    },
+    {
+      "id": "v13Js",
+      "file": "v13Js.js",
+      "bytes": 16785
+    },
+    {
+      "id": "v13I18n",
+      "file": "v13I18n.js",
+      "bytes": 9617
+    },
+    {
+      "id": "v15Js",
+      "file": "v15Js.js",
+      "bytes": 941
+    },
+    {
+      "id": "v28Js",
+      "file": "v28Js.js",
+      "bytes": 3867
+    },
+    {
+      "id": "v28Js2",
+      "file": "v28Js2.js",
+      "bytes": 540
+    },
+    {
+      "id": "v33Js",
+      "file": "v33Js.js",
+      "bytes": 804
+    },
+    {
+      "id": "v28Js5",
+      "file": "v28Js5.js",
+      "bytes": 1164
+    },
+    {
+      "id": "homeV2Host",
+      "file": "homeV2Host.js",
+      "bytes": 1182
+    },
+    {
+      "id": "navI18nFix",
+      "file": "navI18nFix.js",
+      "bytes": 773
+    },
+    {
+      "id": "grLangLabelFix",
+      "file": "grLangLabelFix.js",
+      "bytes": 723
+    },
+    {
+      "id": "cxJs",
+      "file": "cxJs.js",
+      "bytes": 8139
+    },
+    {
+      "id": "consoleAddJs",
+      "file": "consoleAddJs.js",
+      "bytes": 1489
+    }
+  ]
+}

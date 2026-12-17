@@ -1,0 +1,37 @@
+<svg class="cta-art cta-art--lt" viewBox="0 0 1040 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="ltBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#F3F8FC"/><stop offset="1" stop-color="#E6F0F9"/>
+          </linearGradient>
+          <radialGradient id="ltGlow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#7FC3DC" stop-opacity=".26"/>
+            <stop offset=".6" stop-color="#AED6E7" stop-opacity=".12"/>
+            <stop offset="1" stop-color="#E6F0F9" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="ltRing" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#0A7D9C" stop-opacity=".10"/>
+            <stop offset=".3" stop-color="#0A7D9C" stop-opacity=".42"/>
+            <stop offset=".55" stop-color="#1C6FA8" stop-opacity=".55"/>
+            <stop offset=".8" stop-color="#4FA3C4" stop-opacity=".30"/>
+            <stop offset="1" stop-color="#8FC6DA" stop-opacity=".08"/>
+          </linearGradient>
+          <linearGradient id="ltFade" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="ltBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
+          <filter id="ltBlur2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+        </defs>
+        <rect width="1040" height="380" fill="none"/>
+        <ellipse cx="620" cy="205" rx="400" ry="200" fill="url(#ltGlow)"/>
+        <g transform="rotate(-17 512 196)">
+          <ellipse cx="512" cy="196" rx="318" ry="150" fill="none" stroke="#7FC3DC" stroke-opacity=".22" stroke-width="20" filter="url(#ltBlur)"/>
+          <ellipse cx="512" cy="196" rx="318" ry="150" fill="none" stroke="url(#ltRing)" stroke-width="1.5" filter="url(#ltBlur2)"/>
+          <ellipse cx="512" cy="196" rx="318" ry="150" fill="none" stroke="url(#ltRing)" stroke-width="1"/>
+          <ellipse cx="512" cy="196" rx="286" ry="132" fill="none" stroke="#4FA3C4" stroke-opacity=".18" stroke-width="1"/>
+        </g>
+        <g transform="rotate(9 520 200)">
+          <ellipse cx="520" cy="200" rx="246" ry="118" fill="none" stroke="#4FA3C4" stroke-opacity=".14" stroke-width="1"/>
+        </g>
+        <g><circle cx="700" cy="120" r="1.2" fill="#2E6E8E" opacity=".18"/><circle cx="780" cy="210" r="1.0" fill="#2E6E8E" opacity=".22"/><circle cx="860" cy="150" r="1.4" fill="#2E6E8E" opacity=".14"/><circle cx="920" cy="260" r="1.0" fill="#2E6E8E" opacity=".20"/><circle cx="740" cy="300" r="1.2" fill="#2E6E8E" opacity=".16"/><circle cx="980" cy="190" r="0.9" fill="#2E6E8E" opacity=".14"/><circle cx="830" cy="90" r="0.8" fill="#2E6E8E" opacity=".16"/><circle cx="640" cy="250" r="0.9" fill="#2E6E8E" opacity=".12"/><circle cx="1000" cy="320" r="1.1" fill="#2E6E8E" opacity=".12"/><circle cx="690" cy="60" r="0.8" fill="#2E6E8E" opacity=".12"/><circle cx="900" cy="340" r="1.0" fill="#2E6E8E" opacity=".10"/><circle cx="760" cy="170" r="0.7" fill="#2E6E8E" opacity=".18"/><circle cx="960" cy="110" r="0.9" fill="#2E6E8E" opacity=".10"/><circle cx="880" cy="300" r="0.8" fill="#2E6E8E" opacity=".12"/><circle cx="720" cy="220" r="0.7" fill="#2E6E8E" opacity=".14"/><circle cx="1010" cy="240" r="0.8" fill="#2E6E8E" opacity=".10"/><circle cx="800" cy="340" r="0.9" fill="#2E6E8E" opacity=".12"/><circle cx="670" cy="320" r="1.0" fill="#2E6E8E" opacity=".10"/></g>
+        
+      </svg>

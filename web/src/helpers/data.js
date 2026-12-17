@@ -30,7 +30,7 @@ export function setStatusData(data) {
   localStorage.setItem('seo_canonical_url', data.seo_canonical_url || '');
   localStorage.setItem('seo_og_image', data.seo_og_image || '');
   localStorage.setItem('seo_robots', data.seo_robots || 'index,follow');
-  localStorage.setItem('footer_html', data.footer_html);
+  localStorage.setItem('footer_html', data.footer_html || '');
   localStorage.setItem('quota_per_unit', data.quota_per_unit);
   // 兼容：保留旧字段，同时写入新的额度展示类型
   localStorage.setItem('display_in_currency', data.display_in_currency);
@@ -128,6 +128,7 @@ export function normalizeSmsVerificationEnabled(raw) {
 }
 
 export function setUserData(data) {
+  sessionStorage.removeItem('gr-session-revoked');
   localStorage.setItem('user', JSON.stringify(data));
 }
 
@@ -136,12 +137,13 @@ export function setUserData(data) {
  * 会去掉 permissions、sidebar_modules（与登录接口存库字段不一致）。
  */
 export function mergeSelfResponseIntoLocalUser(data, dispatch) {
-  if (!data || data.id == null) return;
+  if (!data || data.id == null || sessionStorage.getItem('gr-session-revoked')) return;
   try {
-    const { permissions: _p, sidebar_modules: _s, ...serverProfile } = data;
-    let prev = {};
     const raw = localStorage.getItem('user');
-    if (raw) prev = JSON.parse(raw);
+    if (!raw) return;
+    const prev = JSON.parse(raw);
+    if (prev?.id != null && String(prev.id) !== String(data.id)) return;
+    const { permissions: _p, sidebar_modules: _s, ...serverProfile } = data;
     const nextUser = { ...prev, ...serverProfile };
     localStorage.setItem('user', JSON.stringify(nextUser));
     if (dispatch) {

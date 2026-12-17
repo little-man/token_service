@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   API,
   getLogo,
@@ -33,6 +33,8 @@ import {
   normalizeSmsVerificationEnabled,
   onDiscordOAuthClicked,
   onCustomOAuthClicked,
+  safeInternalRedirectPath,
+  redirectApplyIntentToAdminIfNeeded,
 } from '../../helpers';
 import Turnstile from 'react-turnstile';
 import {
@@ -75,6 +77,21 @@ import CountryPhoneInput from '../common/form/CountryPhoneInput';
 const RegisterForm = () => {
   let navigate = useNavigate();
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const postLoginRedirect = useMemo(
+    () => safeInternalRedirectPath(searchParams.get('redirect')),
+    [searchParams],
+  );
+  const loginPath = postLoginRedirect
+    ? `/login?redirect=${encodeURIComponent(postLoginRedirect)}`
+    : '/login';
+  const navigateAfterLogin = (loggedInUser) => {
+    const target = redirectApplyIntentToAdminIfNeeded(
+      postLoginRedirect || '/',
+      loggedInUser,
+    );
+    navigate(target);
+  };
   const githubButtonTextKeyByState = {
     idle: '使用 GitHub 继续',
     redirecting: '正在跳转 GitHub...',
@@ -264,7 +281,7 @@ const RegisterForm = () => {
         localStorage.setItem('user', JSON.stringify(data));
         setUserData(data);
         updateAPI();
-        navigate('/');
+        navigateAfterLogin(data);
         showSuccess(t('登录成功！'));
         setShowWeChatLoginModal(false);
       } else {
@@ -375,7 +392,7 @@ const RegisterForm = () => {
         );
         const { success, message } = res.data;
         if (success) {
-          navigate('/login');
+          navigate(loginPath);
           showSuccess(t('注册成功！'));
         } else {
           showError(t(message));
@@ -553,7 +570,7 @@ const RegisterForm = () => {
         showSuccess(t('登录成功！'));
         setUserData(data);
         updateAPI();
-        navigate('/');
+        navigateAfterLogin(data);
       } else {
         showError(t(message));
       }
@@ -711,7 +728,7 @@ const RegisterForm = () => {
                 <Text>
                   {t('已有账户？')}{' '}
                   <Link
-                    to='/login'
+                    to={loginPath}
                     className='text-blue-600 hover:text-blue-800 font-medium'
                   >
                     {t('登录')}
@@ -846,9 +863,7 @@ const RegisterForm = () => {
                         '开启短信注册时，邮箱与手机号至少填一项；填写邮箱可不填手机号；仅用手机号注册可不填邮箱。',
                       )}
                     </Text>
-                    <Form.Slot
-                      label={t('手机号（选填）')}
-                    >
+                    <Form.Slot label={t('手机号（选填）')}>
                       <CountryPhoneInput
                         value={inputs.phone || ''}
                         onChange={(v) => handleChange('phone', v)}
@@ -962,7 +977,7 @@ const RegisterForm = () => {
                 <Text>
                   {t('已有账户？')}{' '}
                   <Link
-                    to='/login'
+                    to={loginPath}
                     className='text-blue-600 hover:text-blue-800 font-medium'
                   >
                     {t('登录')}
@@ -1021,9 +1036,9 @@ const RegisterForm = () => {
   useEffect(() => {
     if (registerEnabled === false) {
       showError(t('注册已关闭'));
-      navigate('/login', { replace: true });
+      navigate(loginPath, { replace: true });
     }
-  }, [registerEnabled, navigate, t]);
+  }, [registerEnabled, navigate, t, loginPath]);
   if (registerEnabled === false) {
     return null;
   }

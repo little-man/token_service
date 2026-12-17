@@ -18,9 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 
 import React from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { USER_ROLES } from '../constants/user.constants';
-import { history } from './history';
 import { userIsDistributorUser } from './appBasics';
 
 /** 登录/注册页 ?redirect= 仅允许站内相对路径，防止开放重定向 */
@@ -105,8 +104,16 @@ export const AuthRedirect = ({ children }) => {
 };
 
 function PrivateRoute({ children }) {
+  const location = useLocation();
   if (!localStorage.getItem('user')) {
-    return <Navigate to='/login' state={{ from: history.location }} />;
+    const redirect = `${location.pathname}${location.search}${location.hash}`;
+    return (
+      <Navigate
+        to={`/login?redirect=${encodeURIComponent(redirect)}`}
+        state={{ from: location }}
+        replace
+      />
+    );
   }
   return children;
 }

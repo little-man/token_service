@@ -733,7 +733,12 @@ function initPersonal(bag, statusPromise, onAccountChanged) {
         } else if (provider === 'D' && status.discord_oauth) {
           await onDiscordOAuthClicked(status.discord_client_id, { shouldLogout: false });
         } else if (provider === 'O' && status.oidc_enabled) {
-          await onOIDCClicked(status.oidc_auth_url, status.oidc_client_id, false, { shouldLogout: false });
+          await onOIDCClicked(
+            status.oidc_authorization_endpoint,
+            status.oidc_client_id,
+            false,
+            { shouldLogout: false },
+          );
         } else if (provider === 'L' && status.linuxdo_oauth) {
           await onLinuxDOOAuthClicked(status.linuxdo_client_id, { shouldLogout: false });
         } else {

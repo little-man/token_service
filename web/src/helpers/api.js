@@ -437,6 +437,15 @@ export async function onDiscordOAuthClicked(client_id, options = {}) {
   );
 }
 
+export function isGoogleOIDCProvider(authorizationEndpoint) {
+  try {
+    const url = new URL(authorizationEndpoint);
+    return url.protocol === 'https:' && url.hostname === 'accounts.google.com';
+  } catch {
+    return false;
+  }
+}
+
 export async function onOIDCClicked(
   auth_url,
   client_id,

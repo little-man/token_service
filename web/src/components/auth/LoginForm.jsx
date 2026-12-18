@@ -36,6 +36,7 @@ import {
   onOIDCClicked,
   onLinuxDOOAuthClicked,
   onCustomOAuthClicked,
+  isGoogleOIDCProvider,
   prepareCredentialRequestOptions,
   buildAssertionResult,
   isPasskeySupported,
@@ -174,6 +175,9 @@ const LoginForm = () => {
       return {};
     }
   }, [statusState?.status]);
+  const isGoogleOIDC = isGoogleOIDCProvider(
+    status.oidc_authorization_endpoint,
+  );
   const hasCustomOAuthProviders =
     (status.custom_oauth_providers || []).length > 0;
   const hasOAuthLoginOptions = Boolean(
@@ -702,11 +706,21 @@ const LoginForm = () => {
                     theme='outline'
                     className='w-full h-12 flex items-center justify-center !rounded-full border border-gray-200 hover:bg-gray-50 transition-colors'
                     type='tertiary'
-                    icon={<OIDCIcon style={{ color: '#1877F2' }} />}
+                    icon={
+                      isGoogleOIDC ? (
+                        getOAuthProviderIcon('google', 20)
+                      ) : (
+                        <OIDCIcon style={{ color: '#1877F2' }} />
+                      )
+                    }
                     onClick={handleOIDCClick}
                     loading={oidcLoading}
                   >
-                    <span className='ml-3'>{t('使用 OIDC 继续')}</span>
+                    <span className='ml-3'>
+                      {isGoogleOIDC
+                        ? t('使用 {{name}} 继续', { name: 'Google' })
+                        : t('使用 OIDC 继续')}
+                    </span>
                   </Button>
                 )}
 

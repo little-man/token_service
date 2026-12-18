@@ -14,7 +14,11 @@ import {
   hostErrorMessage,
   syncMarketHeadline,
 } from './hostData';
-import { onGitHubOAuthClicked } from '../../helpers';
+import {
+  isGoogleOIDCProvider,
+  onGitHubOAuthClicked,
+  onOIDCClicked,
+} from '../../helpers';
 import { getUserIdFromLocalStorage } from '../../helpers/appBasics';
 import { initHostConsole } from './hostConsole';
 import { initHostAccount } from './hostAccount';
@@ -165,7 +169,26 @@ function initAuth(bag, statusPromise, sessionOptions) {
     if (/Google/.test(label)) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      setNote(action.closest('form'), '当前站点未开放 Google 登录');
+      const status = await statusPromise;
+      if (
+        !status?.oidc_enabled ||
+        !status?.oidc_client_id ||
+        !isGoogleOIDCProvider(status?.oidc_authorization_endpoint)
+      ) {
+        setNote(action.closest('form'), '当前站点未开放 Google 登录');
+        return;
+      }
+      try {
+        await onOIDCClicked(
+          status.oidc_authorization_endpoint,
+          status.oidc_client_id,
+        );
+      } catch (error) {
+        setNote(
+          action.closest('form'),
+          hostErrorMessage(error, 'Google 登录发起失败'),
+        );
+      }
       return;
     }
     if (/GitHub/.test(label)) {

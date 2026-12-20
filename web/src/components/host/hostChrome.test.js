@@ -75,16 +75,21 @@ describe('Gemrouter iframe navigation ownership', () => {
     expect((host.match(/initHostFrames\(\{/g) || []).length).toBe(1);
   });
 
-  test('keeps home service actions on the integration anchor', () => {
+  test('keeps home service and capability actions on smooth anchors', () => {
     const host = readSource('./GemrouterHostApp.jsx');
     const frames = readSource('./hostFrames.js');
 
-    expect(parseHomeAnchor('#integration')).toBe('integration');
+    for (const id of ['integration', 'routing', 'ecosystem', 'cost', 'compliance']) {
+      expect(parseHomeAnchor(`#${id}`)).toBe(id);
+      expect(frames).toContain(`'${id}'`);
+    }
     expect(host).toContain("path === '/contact' && locationRef.current.pathname === '/'");
     expect(host).toContain("navigateHomeAnchor('integration')");
     expect(host).toContain('onHomeAnchor: navigateHomeAnchor');
-    expect(frames).toContain('a[href="#integration"]');
-    expect(frames).toContain("onHomeAnchor?.('integration')");
+    expect(host).toContain("behavior = 'smooth'");
+    expect(host).toContain("sendHomeAnchor(frame, location.hash, 'smooth')");
+    expect(frames).toContain('a[href^="#"]');
+    expect(frames).toContain('onHomeAnchor?.(id)');
     expect(frames).toContain('event.preventDefault()');
   });
 });

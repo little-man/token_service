@@ -5,6 +5,14 @@
 
 import { mountHostLanguage, setHostLanguage } from './hostI18n';
 
+const HOME_SCROLL_ANCHORS = new Set([
+  'integration',
+  'routing',
+  'ecosystem',
+  'cost',
+  'compliance',
+]);
+
 function decodeSource(element) {
   if (!element) return '';
   const binary = atob(String(element.textContent || '').replace(/\s+/g, ''));
@@ -25,20 +33,27 @@ export function initHostFrames({ onHomeAnchor } = {}) {
     if (!frameDocument?.body) return;
     disposers.get(frame)?.();
     const disposeLanguage = mountHostLanguage(frameDocument.body, kind);
-    const onProcessClick = (event) => {
+    const onAnchorClick = (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const anchor = event.target.closest?.('a[href="#integration"]');
+      const anchor = event.target.closest?.('a[href^="#"]');
       if (!anchor) return;
+      let id;
+      try {
+        id = decodeURIComponent((anchor.getAttribute('href') || '').slice(1));
+      } catch {
+        return;
+      }
+      if (!HOME_SCROLL_ANCHORS.has(id)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      onHomeAnchor?.('integration');
+      onHomeAnchor?.(id);
     };
     if (kind === 'home' && onHomeAnchor) {
-      frameDocument.addEventListener('click', onProcessClick, true);
+      frameDocument.addEventListener('click', onAnchorClick, true);
     }
     disposers.set(frame, () => {
       disposeLanguage();
-      frameDocument.removeEventListener('click', onProcessClick, true);
+      frameDocument.removeEventListener('click', onAnchorClick, true);
     });
     frameDocument
       .querySelectorAll('header.header, .nav')

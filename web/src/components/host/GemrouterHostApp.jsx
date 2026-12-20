@@ -35,7 +35,7 @@ import {
   pathForPrototypeRoute,
 } from '../../helpers/gemrouterRoutes';
 
-function sendHomeAnchor(frame, hash, behavior = 'auto') {
+function sendHomeAnchor(frame, hash, behavior = 'smooth') {
   const id = parseHomeAnchor(hash);
   if (!id || !frame?.contentWindow) return null;
   frame.contentWindow.postMessage(
@@ -231,7 +231,7 @@ export default function GemrouterHostApp() {
     pendingHomeAnchorRef.current = homeAnchor;
     if (route.page === 'home' && homeAnchor) {
       if (homeFrameReadyRef.current) {
-        requestAnimationFrame(() => sendHomeAnchor(frame, location.hash, 'auto'));
+        requestAnimationFrame(() => sendHomeAnchor(frame, location.hash, 'smooth'));
       }
     } else if (route.page === 'home') {
       scroller?.scrollTo({ top: 0 });

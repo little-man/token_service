@@ -15,7 +15,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const defaultSeoDescription = "A unified AI model hub for aggregation and distribution."
+const (
+	defaultSeoDescription   = "A unified AI model hub for aggregation and distribution."
+	gemrouterSeoTitle       = "gemrouter · One API gateway for enterprise AI"
+	gemrouterSeoDescription = "Unified AI access with intelligent routing, cost controls and enterprise service commitments — one endpoint for every model."
+	gemrouterSeoKeywords    = "Gemrouter, AI gateway, API, enterprise AI"
+)
 
 func seoOption(key string) string {
 	common.OptionMapRWMutex.RLock()
@@ -44,6 +49,12 @@ func renderSeoIndex(indexPage []byte, c *gin.Context) []byte {
 	if description == "" {
 		description = defaultSeoDescription
 	}
+	keywords := seoOption("SeoKeywords")
+	if bytes.Contains(indexPage, []byte("/gemrouter/favicon.svg")) {
+		title = gemrouterSeoTitle
+		description = gemrouterSeoDescription
+		keywords = gemrouterSeoKeywords
+	}
 	robots := seoOption("SeoRobots")
 	if robots == "" {
 		robots = "index,follow"
@@ -55,7 +66,7 @@ func renderSeoIndex(indexPage []byte, c *gin.Context) []byte {
 	values := map[string]string{
 		"__SEO_TITLE__":         title,
 		"__SEO_DESCRIPTION__":   description,
-		"__SEO_KEYWORDS__":      seoOption("SeoKeywords"),
+		"__SEO_KEYWORDS__":      keywords,
 		"__SEO_CANONICAL_URL__": canonicalURL,
 		"__SEO_OG_IMAGE__":      absoluteSeoURL(seoOption("SeoOgImage"), c),
 		"__SEO_ROBOTS__":        robots,

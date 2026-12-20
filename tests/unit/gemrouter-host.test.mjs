@@ -78,19 +78,6 @@ test('TC-P1-007 esc neutralizes markup injection', () => {
   assert.equal(esc(null), '');
 });
 
-test('TC-P1-008 host app stops prototype i18n observer on unmount', () => {
-  const source = readFileSync(
-    new URL('../../web/src/components/host/GemrouterHostApp.jsx', import.meta.url),
-    'utf8',
-  );
-  assert.ok(source.includes('window.__grI18nStop?.()'), 'unmount must stop observer');
-  const generator = readFileSync(
-    new URL('../../web/scripts/generate-gemrouter-host.mjs', import.meta.url),
-    'utf8',
-  );
-  assert.ok(generator.includes('__grI18nStop'), 'generator must expose stop hook');
-});
-
 test('TC-P2-009 prototype shell uses a constrained scroll container', () => {
   const source = readFileSync(
     new URL('../../web/src/components/layout/PageLayout.jsx', import.meta.url),

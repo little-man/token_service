@@ -2,19 +2,8 @@
 <html lang="zh">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="/logo.png" />
-        <script>
-          if ('%VITE_PUBLIC_SITE_VERSION%' !== 'legacy') {
-            document
-              .querySelector('link[rel="icon"]')
-              .setAttribute('href', '/gemrouter-favicon.svg');
-            document
-              .querySelector('link[rel="icon"]')
-              .setAttribute('type', 'image/svg+xml');
-            document.title =
-              'Gemrouter \u00b7 One API gateway for enterprise AI';
-          }
-        </script>
+    <link rel="icon" href="/gemrouter/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="/gemrouter/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC&family=Noto+Sans+SC&family=IBM+Plex+Mono&display=swap">
@@ -29,7 +18,10 @@
         try {
           const defaultMode =
             '%VITE_PUBLIC_SITE_VERSION%' === 'legacy' ? 'auto' : 'dark';
-          const mode = localStorage.getItem('theme-mode') || defaultMode;
+          const mode =
+            '%VITE_PUBLIC_SITE_VERSION%' === 'legacy'
+              ? localStorage.getItem('theme-mode') || defaultMode
+              : 'dark';
           const dark =
             mode === 'dark' ||
             (mode === 'auto' &&
@@ -64,8 +56,13 @@
     <meta name="twitter:image" content="__SEO_OG_IMAGE__" />
     <link rel="canonical" href="__SEO_CANONICAL_URL__" />
     <meta name="generator" content="toekn-factory" />
-    <!-- 标题由 /api/status 写入 localStorage 后由前端同步；不在此处读 localStorage，以免旧缓存（如改名前默认值）抢先显示 -->
+    <!-- 默认标题由后端 SEO 注入；Gemrouter 随即覆盖遗留配置，React 再按路由更新。 -->
     <title>__SEO_TITLE__</title>
+    <script>
+      if ('%VITE_PUBLIC_SITE_VERSION%' !== 'legacy') {
+        document.title = 'gemrouter \u00b7 One API gateway for enterprise AI';
+      }
+    </script>
     <!--umami-->
     <!--Google Analytics-->
   </head>

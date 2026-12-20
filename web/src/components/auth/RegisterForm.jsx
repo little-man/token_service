@@ -36,6 +36,7 @@ import {
   isGoogleOIDCProvider,
   safeInternalRedirectPath,
   redirectApplyIntentToAdminIfNeeded,
+  isGemrouterSite,
 } from '../../helpers';
 import Turnstile from 'react-turnstile';
 import {
@@ -589,9 +590,11 @@ const RegisterForm = () => {
         <div className='w-full max-w-md'>
           <div className='flex items-center justify-center mb-6 gap-2'>
             <img src={logo} alt='Logo' className='h-10' />
-            <Title heading={3} className='!text-gray-800'>
-              {systemName}
-            </Title>
+            {!isGemrouterSite && (
+              <Title heading={3} className='!text-gray-800'>
+                {systemName}
+              </Title>
+            )}
           </div>
 
           <Card className='border-0 !rounded-2xl overflow-hidden'>
@@ -762,9 +765,11 @@ const RegisterForm = () => {
         <div className='w-full max-w-md'>
           <div className='flex items-center justify-center mb-6 gap-2'>
             <img src={logo} alt='Logo' className='h-10' />
-            <Title heading={3} className='!text-gray-800'>
-              {systemName}
-            </Title>
+            {!isGemrouterSite && (
+              <Title heading={3} className='!text-gray-800'>
+                {systemName}
+              </Title>
+            )}
           </div>
 
           <Card className='border-0 !rounded-2xl overflow-hidden'>

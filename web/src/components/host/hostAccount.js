@@ -17,6 +17,7 @@ import {
 } from './hostData';
 import { esc } from './hostMath';
 import { runHostAction, setRegionState } from './hostUI';
+import { normalizeHostLanguage } from './hostI18n';
 import {
   onGitHubOAuthClicked,
   onDiscordOAuthClicked,
@@ -694,8 +695,20 @@ function initPersonal(bag, statusPromise, onAccountChanged) {
 
   const language = root.querySelector('[data-ppane="pref:lang"] select');
   if (language) {
-    language.dataset.confirmed = localStorage.getItem('gr-lang-v5') === 'en' ? 'en' : 'zh-CN';
+    language.setAttribute('data-no-translate', '');
+    if (!language.querySelector('option[value="zh-TW"]')) {
+      const traditional = document.createElement('option');
+      traditional.value = 'zh-TW';
+      traditional.textContent = '繁體中文';
+      language.appendChild(traditional);
+    }
+    const saved = normalizeHostLanguage(localStorage.getItem('gr-lang-v5'));
+    language.dataset.confirmed = saved === 'en' ? 'en' : saved === 'zh-TW' ? 'zh-TW' : 'zh-CN';
     language.value = language.dataset.confirmed;
+    bag.listen(window, 'gr:lang', (event) => {
+      const next = normalizeHostLanguage(event.detail?.lang);
+      language.value = next === 'en' ? 'en' : next === 'zh-TW' ? 'zh-TW' : 'zh-CN';
+    });
   }
   bag.listen(language, 'change', async () => {
     const previous = language.dataset.confirmed || 'zh-CN';

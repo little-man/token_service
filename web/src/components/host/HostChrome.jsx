@@ -14,14 +14,19 @@ import { useTranslation } from 'react-i18next';
 import { useSetTheme } from '../../context/Theme';
 import { ensureHostScripts, stopHostScripts } from './hostRuntime';
 import { initHostFeatures, stopHostFeatures } from './hostFeatures';
-import { syncHostSession } from './hostSession';
+import {
+  getHostLanguage,
+  installHostLanguageSync,
+  mountHostLanguage,
+  setHostLanguage,
+} from './hostI18n';
+import { openHostLogin, syncHostSession } from './hostSession';
 import { readConsoleUser } from '../../helpers/prototypeConsole';
 import { UserContext } from '../../context/User';
 import { HEADER_HTML, OVERLAYS_HTML } from './generated/hostMarkup';
 import { HOST_CSS } from './generated/hostStyles';
 import '../layout/public/public-layout.css';
 import {
-  getPrototypeTitle,
   parseLegacyPrototypeHash,
   parsePrototypePath,
 } from '../../helpers/gemrouterRoutes';
@@ -29,61 +34,15 @@ import {
 export function useHostSync() {
   const setTheme = useSetTheme();
   const { i18n } = useTranslation();
-  const applyingLanguage = useRef(false);
   useEffect(() => {
     const onSkin = (event) => {
       const skin = event.detail?.skin;
       if (skin === 'light' || skin === 'dark') setTheme(skin);
     };
-    const postLanguage = (lang) => {
-      const frame = document.getElementById('homeFrame');
-      frame?.contentWindow?.postMessage({ gr: 'lang', lang }, window.location.origin);
-    };
-    const syncTitle = (lang) => {
-      const route = parsePrototypePath(window.location.pathname);
-      if (route) document.title = getPrototypeTitle(route, lang);
-    };
-    const applyLanguage = (value) => {
-      const lang = String(value || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
-      if (applyingLanguage.current) return;
-      applyingLanguage.current = true;
-      try {
-        localStorage.setItem('gr-lang-v5', lang);
-        localStorage.setItem('i18nextLng', lang === 'zh' ? 'zh-CN' : 'en');
-        if (window.GR_i18n && window.GR_i18n.lang !== lang) window.GR_i18n.set(lang);
-        const reactLanguage = lang === 'zh' ? 'zh-CN' : 'en';
-        if (i18n.language !== reactLanguage) i18n.changeLanguage(reactLanguage);
-        document.documentElement.setAttribute('lang', reactLanguage);
-        document.documentElement.setAttribute('data-lang', lang);
-        const label = document.getElementById('langTxt');
-        if (label) label.textContent = lang === 'zh' ? '中文' : 'English';
-        postLanguage(lang);
-        syncTitle(lang);
-      } finally {
-        applyingLanguage.current = false;
-      }
-    };
-    const onLang = (event) => applyLanguage(event.detail?.lang);
-    const onReactLang = (language) => applyLanguage(language);
-    const onReady = () => applyLanguage(localStorage.getItem('gr-lang-v5') || i18n.language);
-    const onFrameLoad = () => postLanguage(localStorage.getItem('gr-lang-v5') === 'en' ? 'en' : 'zh');
-    window.GR_applyLanguage = applyLanguage;
     window.addEventListener('gr:skin', onSkin);
-    window.addEventListener('gr:lang', onLang);
-    window.addEventListener('gr:hostready', onReady);
-    i18n.on('languageChanged', onReactLang);
-    const frame = document.getElementById('homeFrame');
-    frame?.addEventListener('load', onFrameLoad);
-    onReady();
-    return () => {
-      window.removeEventListener('gr:skin', onSkin);
-      window.removeEventListener('gr:lang', onLang);
-      window.removeEventListener('gr:hostready', onReady);
-      frame?.removeEventListener('load', onFrameLoad);
-      i18n.off('languageChanged', onReactLang);
-      if (window.GR_applyLanguage === applyLanguage) delete window.GR_applyLanguage;
-    };
-  }, [setTheme, i18n]);
+    return () => window.removeEventListener('gr:skin', onSkin);
+  }, [setTheme]);
+  useEffect(() => installHostLanguageSync(i18n), [i18n]);
 }
 
 export function GemrouterStandaloneShell({ children, title }) {
@@ -103,6 +62,7 @@ export function GemrouterStandaloneShell({ children, title }) {
   }, [title]);
 
   useEffect(() => {
+    ensureHostScripts();
     const onAuthEntry = (event) => {
       if (!event.target.closest?.('#authEntry')) return;
       event.preventDefault();
@@ -124,12 +84,16 @@ export function GemrouterStandaloneShell({ children, title }) {
 
   return (
     <div className='gr-standalone-shell'>
-      <HostChrome />
       <main className='gr-standalone-main'>{children}</main>
       <footer className='gr-standalone-footer'>
         <Link to='/' className='gr-standalone-footer__brand'>
-          <img src='/gemrouter-favicon.svg' alt='' width='24' height='24' />
-          <span>gemrouter</span>
+          <img
+            src='/gemrouter/logo.svg'
+            alt='gemrouter'
+            width='24'
+            height='24'
+            style={{ height: '24px', width: 'auto', display: 'block' }}
+          />
         </Link>
         <span>© {new Date().getFullYear()} gemrouter</span>
         <nav aria-label={t('页脚导航')}>
@@ -141,19 +105,24 @@ export function GemrouterStandaloneShell({ children, title }) {
   );
 }
 
-export default function HostChrome() {
+export default function HostChrome({ standalone = false }) {
   const navigate = useNavigate();
+  const rootRef = useRef(null);
+  const standaloneRef = useRef(standalone);
+  const [userState] = useContext(UserContext);
+  const currentUserRef = useRef(null);
+  standaloneRef.current = standalone;
+  currentUserRef.current = readConsoleUser(userState?.user);
   useHostSync();
 
   useEffect(() => {
-    ensureHostScripts();
-    const route = parsePrototypePath(window.location.pathname);
-    window.GR_currentRoute = route;
-    if (route) window.GR_route?.(route);
-    window.dispatchEvent(new CustomEvent('gr:routechange', { detail: route }));
+    const root = rootRef.current;
+    const unmountLanguage = mountHostLanguage(root);
+    setHostLanguage(getHostLanguage());
     const onLinkClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = event.target.closest?.('a[href]');
-      if (!anchor) return;
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
       const href = anchor.getAttribute('href') || '';
       const legacy = parseLegacyPrototypeHash(window.location.pathname, href);
       let target = legacy?.path;
@@ -165,20 +134,42 @@ export default function HostChrome() {
       }
       if (!target) return;
       event.preventDefault();
+      event.stopImmediatePropagation();
+      if (anchor.closest('.gr2-brand')) target = '/';
+      if (
+        !standaloneRef.current &&
+        !currentUserRef.current &&
+        new URL(target, window.location.origin).pathname.startsWith('/console')
+      ) {
+        if (!openHostLogin(target)) {
+          navigate(`/login?redirect=${encodeURIComponent(target)}`);
+        }
+        return;
+      }
       navigate(target);
     };
-    document.addEventListener('click', onLinkClick, true);
+    root?.addEventListener('click', onLinkClick, true);
     return () => {
-      document.removeEventListener('click', onLinkClick, true);
-      window.__grI18nStop?.();
+      root?.removeEventListener('click', onLinkClick, true);
+      unmountLanguage();
     };
   }, [navigate]);
 
   return (
-    <div className='gr-host-chrome'>
+    <div
+      className={`gr-host-chrome${standalone ? ' gr-host-chrome--standalone' : ''}`}
+      data-gr-host-chrome=''
+      ref={rootRef}
+    >
       <style data-gr-host-styles=''>{HOST_CSS}</style>
-      <div dangerouslySetInnerHTML={{ __html: HEADER_HTML }} />
-      <div dangerouslySetInnerHTML={{ __html: OVERLAYS_HTML }} />
+      <div
+        className='gr-host-header'
+        dangerouslySetInnerHTML={{ __html: HEADER_HTML }}
+      />
+      <div
+        className='gr-host-overlays'
+        dangerouslySetInnerHTML={{ __html: OVERLAYS_HTML }}
+      />
     </div>
   );
 }

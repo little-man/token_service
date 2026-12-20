@@ -109,7 +109,7 @@ try {
         const on = await evaluate(`(document.querySelector('.page.on')||{}).id`);
         assert(on === page, `${url}: expected ${page}, got ${on}`);
         const hash = await evaluate('location.hash');
-        assert(hash.length > 1, `${url}: hash must be set, got '${hash}'`);
+        assert(hash === '', `${url}: canonical route must not add a legacy hash, got '${hash}'`);
         if (sub) {
           const onSub = await evaluate(`(document.querySelector('.csub.on')||{}).id`);
           assert(onSub === sub, `${url}: expected ${sub}, got ${onSub}`);
@@ -122,13 +122,12 @@ try {
       await goto('/console');
       await evaluate(`document.querySelector('.csn a[data-sub="topup"]').click()`);
       await waitFor(`location.pathname === '/console/topup'`);
-      await waitFor(`location.hash === '#/console:topup'`);
       const hash = await evaluate('location.hash');
-      assert(hash === '#/console:topup', `hash must be #/console:topup, got ${hash}`);
+      assert(hash === '', `console route must not add a legacy hash, got ${hash}`);
       await goto('/market');
-      await evaluate(`document.querySelector('#nav a[data-page="trial"]').click()`);
+      await evaluate(`document.querySelector('#navigation a[data-page="trial"]').click()`);
       await waitFor(`location.pathname === '/trial'`);
-      await waitFor(`location.hash === '#/trial'`);
+      await waitFor(`location.hash === ''`);
       await waitFor(`(document.querySelector('.page.on')||{}).id === 'p-trial'`);
       const on = await evaluate(`(document.querySelector('.page.on')||{}).id`);
       assert(on === 'p-trial', `expected p-trial, got ${on}`);
@@ -173,7 +172,7 @@ try {
       // Navigation must reset the scroll position regardless of page height.
       await goto('/market');
       await evaluate(`(function(){ var c = document.querySelector('.semi-layout-content'); c.scrollTop = c.scrollHeight; })()`);
-      await evaluate(`document.querySelector('#nav a[data-page="pricing"]').click()`);
+      await evaluate(`document.querySelector('#navigation a[data-page="pricing"]').click()`);
       await waitFor(`location.pathname === '/pricing'`);
       await sleep(1500);
       const after = await evaluate(`document.querySelector('.semi-layout-content').scrollTop`);

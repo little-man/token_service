@@ -20,7 +20,7 @@ For commercial licensing, please contact support@quantumnous.com
 export const toastConstants = {
   SUCCESS_TIMEOUT: 1500,
   INFO_TIMEOUT: 3000,
-  ERROR_TIMEOUT: 5000,
-  WARNING_TIMEOUT: 10000,
-  NOTICE_TIMEOUT: 20000,
+  ERROR_TIMEOUT: 3000,
+  WARNING_TIMEOUT: 3000,
+  NOTICE_TIMEOUT: 3000,
 };

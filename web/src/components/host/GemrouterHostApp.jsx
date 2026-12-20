@@ -214,6 +214,8 @@ export default function GemrouterHostApp() {
     window.GR_route?.(route);
     window.dispatchEvent(new CustomEvent('gr:routechange', { detail: route }));
     initHostData(route, currentUserRef.current);
+    const savedLanguage = localStorage.getItem('gr-lang-v5') || 'zh';
+    window.GR_applyLanguage?.(savedLanguage);
     const language = localStorage.getItem('gr-lang-v5') === 'en' ? 'en' : 'zh';
     document.title = getPrototypeTitle(route, language);
     const scroller = document.querySelector('.semi-layout-content');

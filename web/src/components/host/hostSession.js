@@ -71,6 +71,7 @@ export async function acceptHostLogin(data, options) {
   window.GR_authClose?.();
   syncHostSession(data);
   options.navigate(safeReturnTo(options.returnTo));
+  window.GR_applyLanguage?.(localStorage.getItem('gr-lang-v5') || 'zh');
   window.dispatchEvent(new CustomEvent('gr:session', { detail: { signedIn: true } }));
 }
 
@@ -123,6 +124,7 @@ export function initHostSession(bag, options) {
       window.GR_authClose?.();
       document.querySelectorAll('.gr-account-modal, .gr-operation-modal').forEach((element) => element.remove());
       options.navigate('/');
+      window.GR_applyLanguage?.(localStorage.getItem('gr-lang-v5') || 'zh');
       window.dispatchEvent(new CustomEvent('gr:session', { detail: { signedIn: false } }));
       notify('已退出登录');
     }, { loadingText: '退出中…' });

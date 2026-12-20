@@ -66,6 +66,13 @@ export function useHostSync() {
         document.documentElement.setAttribute('data-lang', lang);
         const label = document.getElementById('langTxt');
         if (label) label.textContent = lang === 'en' ? 'EN' : lang === 'zh-TW' ? 'TW' : 'CN';
+        const selectedIndex = lang === 'en' ? '0' : lang === 'zh-TW' ? '2' : '1';
+        document.querySelectorAll('#languages [data-lang]').forEach((option) => {
+          option.setAttribute(
+            'aria-selected',
+            option.getAttribute('data-lang') === selectedIndex ? 'true' : 'false',
+          );
+        });
         postLanguage(lang);
         syncTitle(lang);
       } finally {

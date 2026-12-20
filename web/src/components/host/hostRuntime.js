@@ -124,7 +124,7 @@ export function ensureHostScripts() {
   stopHostScripts();
   try {
     if (!localStorage.getItem('gr-lang-v5')) {
-      const lng = localStorage.getItem('i18nextLng') || 'en';
+      const lng = localStorage.getItem('i18nextLng') || 'zh-CN';
       localStorage.setItem(
         'gr-lang-v5',
         lng.toLowerCase().startsWith('zh') ? 'zh' : 'en',

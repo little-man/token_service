@@ -14,6 +14,12 @@ import { useTranslation } from 'react-i18next';
 import { useSetTheme } from '../../context/Theme';
 import { ensureHostScripts, stopHostScripts } from './hostRuntime';
 import { initHostFeatures, stopHostFeatures } from './hostFeatures';
+import {
+  getHostLanguage,
+  installHostLanguageSync,
+  mountHostLanguage,
+  setHostLanguage,
+} from './hostI18n';
 import { syncHostSession } from './hostSession';
 import { readConsoleUser } from '../../helpers/prototypeConsole';
 import { UserContext } from '../../context/User';
@@ -21,7 +27,6 @@ import { HEADER_HTML, OVERLAYS_HTML } from './generated/hostMarkup';
 import { HOST_CSS } from './generated/hostStyles';
 import '../layout/public/public-layout.css';
 import {
-  getPrototypeTitle,
   parseLegacyPrototypeHash,
   parsePrototypePath,
 } from '../../helpers/gemrouterRoutes';
@@ -29,77 +34,15 @@ import {
 export function useHostSync() {
   const setTheme = useSetTheme();
   const { i18n } = useTranslation();
-  const applyingLanguage = useRef(false);
   useEffect(() => {
     const onSkin = (event) => {
       const skin = event.detail?.skin;
       if (skin === 'light' || skin === 'dark') setTheme(skin);
     };
-    const postLanguage = (lang) => {
-      const index = lang === 'en' ? 0 : lang === 'zh-TW' ? 2 : 1;
-      const home = document.getElementById('homeFrame');
-      home?.contentWindow?.postMessage({ grLang: index }, window.location.origin);
-      const docs = document.getElementById('docsFrame');
-      docs?.contentWindow?.postMessage({ grLang: index }, window.location.origin);
-    };
-    const syncTitle = (lang) => {
-      const route = parsePrototypePath(window.location.pathname);
-      if (route) document.title = getPrototypeTitle(route, lang);
-    };
-    const applyLanguage = (value) => {
-      const raw = String(value || '');
-      const lang = raw.toLowerCase().startsWith('en')
-        ? 'en'
-        : raw === 'zh-TW' || raw === 'zh-Hant'
-          ? 'zh-TW'
-          : 'zh';
-      if (applyingLanguage.current) return;
-      applyingLanguage.current = true;
-      try {
-        localStorage.setItem('gr-lang-v5', lang);
-        localStorage.setItem('i18nextLng', lang === 'zh' ? 'zh-CN' : lang === 'zh-TW' ? 'zh-TW' : 'en');
-        const prototypeLanguage = lang === 'en' ? 'en' : 'zh';
-        if (window.GR_i18n && window.GR_i18n.lang !== prototypeLanguage) window.GR_i18n.set(prototypeLanguage);
-        const reactLanguage = lang === 'zh' ? 'zh-CN' : lang === 'zh-TW' ? 'zh-TW' : 'en';
-        if (i18n.language !== reactLanguage) i18n.changeLanguage(reactLanguage);
-        document.documentElement.setAttribute('lang', reactLanguage);
-        document.documentElement.setAttribute('data-lang', lang);
-        const label = document.getElementById('langTxt');
-        if (label) label.textContent = lang === 'en' ? 'EN' : lang === 'zh-TW' ? 'TW' : 'CN';
-        const selectedIndex = lang === 'en' ? '0' : lang === 'zh-TW' ? '2' : '1';
-        document.querySelectorAll('#languages [data-lang]').forEach((option) => {
-          option.setAttribute(
-            'aria-selected',
-            option.getAttribute('data-lang') === selectedIndex ? 'true' : 'false',
-          );
-        });
-        postLanguage(lang);
-        syncTitle(lang);
-      } finally {
-        applyingLanguage.current = false;
-      }
-    };
-    const onLang = (event) => applyLanguage(event.detail?.lang);
-    const onReactLang = (language) => applyLanguage(language);
-    const onReady = () => applyLanguage(localStorage.getItem('gr-lang-v5') || i18n.language);
-    const onFrameLoad = () => postLanguage(localStorage.getItem('gr-lang-v5') === 'en' ? 'en' : 'zh');
-    window.GR_applyLanguage = applyLanguage;
     window.addEventListener('gr:skin', onSkin);
-    window.addEventListener('gr:lang', onLang);
-    window.addEventListener('gr:hostready', onReady);
-    i18n.on('languageChanged', onReactLang);
-    const frame = document.getElementById('homeFrame');
-    frame?.addEventListener('load', onFrameLoad);
-    onReady();
-    return () => {
-      window.removeEventListener('gr:skin', onSkin);
-      window.removeEventListener('gr:lang', onLang);
-      window.removeEventListener('gr:hostready', onReady);
-      frame?.removeEventListener('load', onFrameLoad);
-      i18n.off('languageChanged', onReactLang);
-      if (window.GR_applyLanguage === applyLanguage) delete window.GR_applyLanguage;
-    };
-  }, [setTheme, i18n]);
+    return () => window.removeEventListener('gr:skin', onSkin);
+  }, [setTheme]);
+  useEffect(() => installHostLanguageSync(i18n), [i18n]);
 }
 
 export function GemrouterStandaloneShell({ children, title }) {
@@ -168,9 +111,13 @@ export default function HostChrome() {
 
   useEffect(() => {
     ensureHostScripts();
+    const unmountLanguage = mountHostLanguage(
+      document.querySelector('.gr-host-chrome'),
+    );
     const route = parsePrototypePath(window.location.pathname);
     window.GR_currentRoute = route;
     if (route) window.GR_route?.(route);
+    setHostLanguage(getHostLanguage());
     window.dispatchEvent(new CustomEvent('gr:routechange', { detail: route }));
     const onLinkClick = (event) => {
       const anchor = event.target.closest?.('a[href]');
@@ -191,7 +138,7 @@ export default function HostChrome() {
     document.addEventListener('click', onLinkClick, true);
     return () => {
       document.removeEventListener('click', onLinkClick, true);
-      window.__grI18nStop?.();
+      unmountLanguage();
     };
   }, [navigate]);
 

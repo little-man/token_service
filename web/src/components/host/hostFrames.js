@@ -1,0 +1,107 @@
+/*
+ * Copyright (c) 2026 TokenBerth
+ * Project: token-factory
+ */
+
+import { mountHostLanguage, setHostLanguage } from './hostI18n';
+
+function decodeSource(element) {
+  if (!element) return '';
+  const binary = atob(String(element.textContent || '').replace(/\s+/g, ''));
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+export function initHostFrames() {
+  const home = document.getElementById('homeFrame');
+  const docs = document.getElementById('docsFrame');
+  const homeSource = document.getElementById('grHomeSrc');
+  const docsSource = document.getElementById('grDocsSrc');
+  const disposers = new Map();
+  const abort = new AbortController();
+
+  function registerFrame(frame, kind) {
+    if (!frame?.contentDocument?.body) return;
+    disposers.get(frame)?.();
+    const dispose = mountHostLanguage(frame.contentDocument.body, kind);
+    disposers.set(frame, dispose);
+    frame.contentDocument
+      .querySelectorAll('header.header, .nav')
+      .forEach((element) => {
+        element.style.display = 'none';
+      });
+    frame.classList.add('gr-ready');
+    const loading = document.getElementById(
+      kind === 'home' ? 'homeLoading' : 'docsLoading',
+    );
+    if (loading) loading.hidden = true;
+  }
+
+  function mountHome() {
+    if (!home || !homeSource || home.__grMounted) return;
+    home.__grMounted = true;
+    home.srcdoc = decodeSource(homeSource);
+  }
+
+  function mountDocs() {
+    if (!docs || !docsSource || docs.__grMounted) return;
+    docs.__grMounted = true;
+    const html = decodeSource(docsSource);
+    const fallback = `${window.location.origin.replace(/\/$/, '')}/v1`;
+    docs.srcdoc = html.replace(/%%GR_API_BASE%%/g, fallback);
+    fetch('/api/status', { signal: abort.signal })
+      .then((response) => response.json())
+      .then((payload) => {
+        const status = payload?.data ? payload.data : payload;
+        const server = String(status?.server_address || '').replace(/\/$/, '');
+        if (!server) return;
+        const base = server.endsWith('/v1') ? server : `${server}/v1`;
+        if (base !== fallback)
+          docs.srcdoc = html.replace(/%%GR_API_BASE%%/g, base);
+      })
+      .catch(() => {});
+  }
+
+  const onHomeLoad = () => registerFrame(home, 'home');
+  const onDocsLoad = () => registerFrame(docs, 'docs');
+  home?.addEventListener('load', onHomeLoad);
+  docs?.addEventListener('load', onDocsLoad);
+
+  const onMessage = (event) => {
+    const fromHome = home && event.source === home.contentWindow;
+    const fromDocs = docs && event.source === docs.contentWindow;
+    if (!fromHome && !fromDocs) return;
+    if (event.origin !== window.location.origin) return;
+    const data = event.data || {};
+    if (data.grReady)
+      registerFrame(fromHome ? home : docs, fromHome ? 'home' : 'docs');
+    if (typeof data.grGo === 'string' && data.grGo) {
+      if (window.GR_goPath) window.GR_goPath(data.grGo);
+      else if (data.grGo.startsWith('/')) window.location.href = data.grGo;
+    }
+    if (typeof data.grLang === 'number') {
+      setHostLanguage(
+        data.grLang === 0 ? 'en' : data.grLang === 2 ? 'zh-TW' : 'zh',
+      );
+    }
+  };
+  window.addEventListener('message', onMessage);
+
+  const onRouteChange = (event) => {
+    if (event.detail?.page === 'home') mountHome();
+    if (event.detail?.page === 'docs') mountDocs();
+  };
+  window.addEventListener('gr:routechange', onRouteChange);
+  mountHome();
+  if (window.GR_currentRoute?.page === 'docs') mountDocs();
+
+  return () => {
+    abort.abort();
+    home?.removeEventListener('load', onHomeLoad);
+    docs?.removeEventListener('load', onDocsLoad);
+    window.removeEventListener('message', onMessage);
+    window.removeEventListener('gr:routechange', onRouteChange);
+    for (const dispose of disposers.values()) dispose();
+    disposers.clear();
+  };
+}

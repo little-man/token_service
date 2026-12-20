@@ -11,6 +11,15 @@ import { HOST_SCRIPTS } from './generated/hostScripts';
 
 let disposeActiveRuntime = null;
 
+const LEGACY_LANGUAGE_SCRIPTS = new Set([
+  'grDefaultLang',
+  'grHost',
+  'i18n',
+  'v13I18n',
+  'navI18nFix',
+  'homeZh',
+]);
+
 function trackRuntime() {
   const disposers = [];
   const listeners = [];
@@ -90,7 +99,6 @@ function trackRuntime() {
   }
 
   return () => {
-    window.__grI18nStop?.();
     window.__tbChart?.dispose?.();
     window.__tbChart = undefined;
     window.__grMarket = undefined;
@@ -122,21 +130,10 @@ export function stopHostScripts() {
 
 export function ensureHostScripts() {
   stopHostScripts();
-  try {
-    if (!localStorage.getItem('gr-lang-v5')) {
-      const lng = localStorage.getItem('i18nextLng') || 'zh-CN';
-      localStorage.setItem(
-        'gr-lang-v5',
-        lng.toLowerCase().startsWith('zh') ? 'zh' : 'en',
-      );
-    }
-  } catch {
-    // localStorage unavailable; prototype defaults apply.
-  }
-
   const dispose = trackRuntime();
   disposeActiveRuntime = dispose;
   for (const script of HOST_SCRIPTS) {
+    if (LEGACY_LANGUAGE_SCRIPTS.has(script.id)) continue;
     try {
       // Original prototype scripts, executed in document order after all DOM exists.
       new Function(script.code)(); // eslint-disable-line no-new-func

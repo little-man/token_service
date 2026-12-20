@@ -32,15 +32,35 @@ foreach ($url in $dohUrls) {
 }
 if ($ips.Count -eq 0) { throw 'DoH resolve for github.com failed' }
 
+# Fallback candidates: DoH may return an IP that is blocked on this network.
+$fallbackIps = @(
+  '20.205.243.166',
+  '20.247.166.64',
+  '57.155.223.240',
+  '140.82.112.3',
+  '140.82.113.3',
+  '140.82.114.3'
+)
+$candidates = @($ips + $fallbackIps | Select-Object -Unique)
+
 $usable = $null
-foreach ($ip in ($ips | Select-Object -Unique)) {
-  $code = curl.exe -sS -o NUL --max-time 8 --resolve "github.com:443:$ip" -w '%{http_code}' https://github.com 2>$null
-  if ($LASTEXITCODE -eq 0 -and "$code" -eq '200') { $usable = $ip; break }
+foreach ($ip in $candidates) {
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $code = curl.exe -sS -o NUL --max-time 6 --resolve "github.com:443:$ip" -w '%{http_code}' https://github.com 2>$null
+    $ok = ($LASTEXITCODE -eq 0 -and "$code" -eq '200')
+  } catch {
+    $ok = $false
+  } finally {
+    $ErrorActionPreference = $prevEap
+  }
+  if ($ok) { $usable = $ip; break }
 }
-if (-not $usable) { throw "No usable github.com IP: $($ips -join ', ')" }
+if (-not $usable) { throw "No usable github.com IP $($candidates -join ', ')" }
 
 if ($DryRun) {
-  Write-Host "[dry-run] usable IP: $usable (candidates: $($ips -join ', '))"
+  Write-Host "[dry-run] usable IP: $usable (candidates: $($candidates -join ', '))"
   exit 0
 }
 

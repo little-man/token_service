@@ -23,13 +23,16 @@ export const PUBLIC_PATH_BY_PAGE = Object.freeze({
 
 export const HOME_ANCHOR_IDS = Object.freeze([
   'top',
+  'home',
   'quick',
+  'platform',
+  'routing',
   'cost',
+  'compliance',
   'budget',
-  'security',
   'ecosystem',
   'plans',
-  'steps',
+  'integration',
   'trial',
 ]);
 

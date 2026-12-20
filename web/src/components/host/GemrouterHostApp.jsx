@@ -109,7 +109,9 @@ export default function GemrouterHostApp() {
       if (!target) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (locationRef.current.pathname !== '/') target = rememberedHomeTarget(target);
+      const isBrand = Boolean(anchor.closest('.gr2-brand'));
+      if (isBrand) target = '/';
+      if (!isBrand && locationRef.current.pathname !== '/') target = rememberedHomeTarget(target);
       navigate(target);
     };
     document.addEventListener('click', onLinkClick, true);
@@ -220,6 +222,9 @@ export default function GemrouterHostApp() {
       pendingHomeAnchorRef.current = parseHomeAnchor(location.hash);
       const frame = document.getElementById('homeFrame');
       requestAnimationFrame(() => sendHomeAnchor(frame, location.hash));
+    } else if (route.page === 'home') {
+      const frame = document.getElementById('homeFrame');
+      frame?.contentWindow?.postMessage({ grScroll: 'top' }, window.location.origin);
     } else if (location.hash && !location.hash.startsWith('#/')) {
       const id = decodeURIComponent(location.hash.slice(1));
       requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());

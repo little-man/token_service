@@ -42,7 +42,7 @@ export function getSystemName(language) {
 
 export const getLogo = () =>
   isGemrouterSite
-    ? '/gemrouter-favicon.svg'
+    ? '/gemrouter/logo.svg'
     : localStorage.getItem('logo') || '/logo.png';
 
 export function applyGemrouterFavicon() {
@@ -54,7 +54,7 @@ export function applyGemrouterFavicon() {
     document.head.appendChild(icon);
   }
   icon.type = 'image/svg+xml';
-  icon.href = '/gemrouter-favicon.svg';
+  icon.href = '/gemrouter/favicon.svg';
 }
 export const getFooterHTML = () => localStorage.getItem('footer_html');
 
@@ -93,7 +93,7 @@ export function applySeoMetadata(status = {}, language) {
       ? `${standaloneTitle[isChinese ? 0 : 1]} · gemrouter`
       : prototypeRoute && prototypeRoute.page !== 'home'
         ? getPrototypeTitle(prototypeRoute, isChinese ? 'zh' : 'en')
-        : 'Gemrouter · One API gateway for enterprise AI';
+        : 'gemrouter · One API gateway for enterprise AI';
     const gemDescription =
       'Unified AI access with intelligent routing, cost controls and enterprise service commitments — one endpoint for every model.';
     document.title = gemTitle;

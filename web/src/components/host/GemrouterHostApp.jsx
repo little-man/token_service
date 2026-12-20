@@ -15,6 +15,7 @@ import {
   PAGES_HTML,
   OVERLAYS_HTML,
   HOME_SOURCE_B64,
+  DOCS_SOURCE_B64,
 } from './generated/hostMarkup';
 import { HOST_CSS } from './generated/hostStyles';
 import { initHostData } from './hostData';
@@ -36,7 +37,7 @@ function sendHomeAnchor(frame, hash, behavior = 'smooth') {
   const id = parseHomeAnchor(hash);
   if (!id || !frame?.contentWindow) return null;
   frame.contentWindow.postMessage(
-    { gr: 'anchor', id, behavior },
+    { grScroll: id, behavior },
     window.location.origin,
   );
   return id;
@@ -85,6 +86,9 @@ export default function GemrouterHostApp() {
     };
     window.GR_navigate = navigateTo;
     window.GR_navigateHash = navigateHash;
+    window.GR_goPath = (path) => {
+      if (path) navigate(path);
+    };
     const onLinkClick = (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = event.target.closest?.('a[href]');
@@ -180,6 +184,7 @@ export default function GemrouterHostApp() {
       document.removeEventListener('click', onLinkClick, true);
       if (window.GR_navigate === navigateTo) delete window.GR_navigate;
       if (window.GR_navigateHash === navigateHash) delete window.GR_navigateHash;
+      if (window.GR_goPath) delete window.GR_goPath;
       modalObserver.disconnect();
       if (scroller) scroller.style.overflowY = previousOverflow;
       document.querySelector('.gr-host-header')?.removeAttribute('inert');
@@ -231,6 +236,11 @@ export default function GemrouterHostApp() {
         id='grHomeSrc'
         type='text/plain'
         dangerouslySetInnerHTML={{ __html: HOME_SOURCE_B64 }}
+      />
+      <script
+        id='grDocsSrc'
+        type='text/plain'
+        dangerouslySetInnerHTML={{ __html: DOCS_SOURCE_B64 }}
       />
       <div
         className='gr-host-header'

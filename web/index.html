@@ -2,17 +2,12 @@
 <html lang="zh">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="/logo.png" />
+    <link rel="icon" href="/gemrouter/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="/gemrouter/favicon.ico" />
         <script>
           if ('%VITE_PUBLIC_SITE_VERSION%' !== 'legacy') {
-            document
-              .querySelector('link[rel="icon"]')
-              .setAttribute('href', '/gemrouter-favicon.svg');
-            document
-              .querySelector('link[rel="icon"]')
-              .setAttribute('type', 'image/svg+xml');
             document.title =
-              'Gemrouter \u00b7 One API gateway for enterprise AI';
+              'gemrouter \u00b7 One API gateway for enterprise AI';
           }
         </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -29,7 +24,10 @@
         try {
           const defaultMode =
             '%VITE_PUBLIC_SITE_VERSION%' === 'legacy' ? 'auto' : 'dark';
-          const mode = localStorage.getItem('theme-mode') || defaultMode;
+          const mode =
+            '%VITE_PUBLIC_SITE_VERSION%' === 'legacy'
+              ? localStorage.getItem('theme-mode') || defaultMode
+              : 'dark';
           const dark =
             mode === 'dark' ||
             (mode === 'auto' &&

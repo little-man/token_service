@@ -36,27 +36,36 @@ export function useHostSync() {
       if (skin === 'light' || skin === 'dark') setTheme(skin);
     };
     const postLanguage = (lang) => {
-      const frame = document.getElementById('homeFrame');
-      frame?.contentWindow?.postMessage({ gr: 'lang', lang }, window.location.origin);
+      const index = lang === 'en' ? 0 : lang === 'zh-TW' ? 2 : 1;
+      const home = document.getElementById('homeFrame');
+      home?.contentWindow?.postMessage({ grLang: index }, window.location.origin);
+      const docs = document.getElementById('docsFrame');
+      docs?.contentWindow?.postMessage({ grLang: index }, window.location.origin);
     };
     const syncTitle = (lang) => {
       const route = parsePrototypePath(window.location.pathname);
       if (route) document.title = getPrototypeTitle(route, lang);
     };
     const applyLanguage = (value) => {
-      const lang = String(value || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+      const raw = String(value || '');
+      const lang = raw.toLowerCase().startsWith('en')
+        ? 'en'
+        : raw === 'zh-TW' || raw === 'zh-Hant'
+          ? 'zh-TW'
+          : 'zh';
       if (applyingLanguage.current) return;
       applyingLanguage.current = true;
       try {
         localStorage.setItem('gr-lang-v5', lang);
-        localStorage.setItem('i18nextLng', lang === 'zh' ? 'zh-CN' : 'en');
-        if (window.GR_i18n && window.GR_i18n.lang !== lang) window.GR_i18n.set(lang);
-        const reactLanguage = lang === 'zh' ? 'zh-CN' : 'en';
+        localStorage.setItem('i18nextLng', lang === 'zh' ? 'zh-CN' : lang === 'zh-TW' ? 'zh-TW' : 'en');
+        const prototypeLanguage = lang === 'en' ? 'en' : 'zh';
+        if (window.GR_i18n && window.GR_i18n.lang !== prototypeLanguage) window.GR_i18n.set(prototypeLanguage);
+        const reactLanguage = lang === 'zh' ? 'zh-CN' : lang === 'zh-TW' ? 'zh-TW' : 'en';
         if (i18n.language !== reactLanguage) i18n.changeLanguage(reactLanguage);
         document.documentElement.setAttribute('lang', reactLanguage);
         document.documentElement.setAttribute('data-lang', lang);
         const label = document.getElementById('langTxt');
-        if (label) label.textContent = lang === 'zh' ? '中文' : 'English';
+        if (label) label.textContent = lang === 'en' ? 'EN' : lang === 'zh-TW' ? 'TW' : 'CN';
         postLanguage(lang);
         syncTitle(lang);
       } finally {
@@ -128,7 +137,7 @@ export function GemrouterStandaloneShell({ children, title }) {
       <main className='gr-standalone-main'>{children}</main>
       <footer className='gr-standalone-footer'>
         <Link to='/' className='gr-standalone-footer__brand'>
-          <img src='/gemrouter-favicon.svg' alt='' width='24' height='24' />
+          <img src='/gemrouter/favicon.svg' alt='' width='24' height='24' />
           <span>gemrouter</span>
         </Link>
         <span>© {new Date().getFullYear()} gemrouter</span>

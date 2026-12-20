@@ -170,7 +170,7 @@ export function getSystemName(language) {
 }
 
 export function getLogo() {
-  if (isGemrouterSite) return '/gemrouter-favicon.svg';
+  if (isGemrouterSite) return '/gemrouter/logo.svg';
   let logo = localStorage.getItem('logo');
   if (!logo) return '/logo.png';
   return logo;

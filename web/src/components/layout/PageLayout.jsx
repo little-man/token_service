@@ -196,7 +196,7 @@ const PageLayout = () => {
     if (logo) {
       const linkElement = document.querySelector("link[rel~='icon']");
       if (linkElement) {
-        linkElement.href = logo;
+        linkElement.href = isGemrouterSite ? '/gemrouter/favicon.svg' : logo;
       }
     }
   };

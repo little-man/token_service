@@ -701,6 +701,8 @@ body[theme-mode='dark'] .gr-public-header[data-scrolled='true'] {
 }
 
 .gr-standalone-shell {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   background:
     radial-gradient(circle at 52% 24%, rgba(72, 93, 190, 0.18), transparent 32%),
@@ -710,8 +712,52 @@ body[theme-mode='dark'] .gr-public-header[data-scrolled='true'] {
 }
 
 .gr-standalone-main {
+  flex: 1 0 auto;
   min-height: calc(100dvh - 64px);
-  padding-top: 85px;
+  padding-top: 24px;
+}
+
+.gr-standalone-shell .gr-host-chrome {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.gr-standalone-main .semi-input-wrapper {
+  min-height: 44px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.gr-standalone-main .semi-input-wrapper:hover {
+  border-color: rgba(102, 181, 255, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.gr-standalone-main .semi-input-wrapper.semi-input-wrapper-focus,
+.gr-standalone-main .semi-input-wrapper:focus-within {
+  border-color: #66b5ff;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 3px rgba(102, 181, 255, 0.16);
+}
+
+.gr-standalone-main .semi-input-wrapper .semi-input {
+  min-height: 42px;
+  color: #f5f5f5;
+}
+
+.gr-standalone-main .semi-input-wrapper .semi-input::placeholder {
+  color: #8b96a8;
+}
+
+.gr-standalone-main .semi-input-wrapper .semi-input-prefix,
+.gr-standalone-main .semi-input-wrapper .semi-input-suffix {
+  color: #8b96a8;
 }
 
 .gr-standalone-main > .relative.overflow-hidden {
@@ -737,9 +783,11 @@ body[theme-mode='dark'] .gr-public-header[data-scrolled='true'] {
 
 .gr-auth-brand__mark {
   display: block;
-  width: 27px;
-  height: 27px;
-  flex: 0 0 27px;
+  width: auto;
+  height: 32px;
+  max-width: 180px;
+  flex: 0 0 auto;
+  object-fit: contain;
 }
 
 .gr-auth-brand__wordmark {
@@ -773,7 +821,12 @@ html[data-skin='light'] .gr-auth-brand__wordmark {
 }
 
 .gr-standalone-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 90;
   min-height: 64px;
+  background: rgba(7, 9, 13, 0.92);
+  backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -137,8 +137,13 @@ export function GemrouterStandaloneShell({ children, title }) {
       <main className='gr-standalone-main'>{children}</main>
       <footer className='gr-standalone-footer'>
         <Link to='/' className='gr-standalone-footer__brand'>
-          <img src='/gemrouter/favicon.svg' alt='' width='24' height='24' />
-          <span>gemrouter</span>
+          <img
+            src='/gemrouter/logo.svg'
+            alt='gemrouter'
+            width='24'
+            height='24'
+            style={{ height: '24px', width: 'auto', display: 'block' }}
+          />
         </Link>
         <span>© {new Date().getFullYear()} gemrouter</span>
         <nav aria-label={t('页脚导航')}>

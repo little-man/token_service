@@ -131,14 +131,37 @@ export function stopHostScripts() {
 export function ensureHostScripts() {
   stopHostScripts();
   const dispose = trackRuntime();
-  disposeActiveRuntime = dispose;
-  for (const script of HOST_SCRIPTS) {
-    if (LEGACY_LANGUAGE_SCRIPTS.has(script.id)) continue;
-    try {
-      // Original prototype scripts, executed in document order after all DOM exists.
-      new Function(script.code)(); // eslint-disable-line no-new-func
-    } catch (error) {
-      console.error(`[gemrouter-host] script ${script.id} failed`, error);
+  const elementListeners = [];
+  const eventTargetPrototype = window.EventTarget?.prototype;
+  const originalElementAdd = eventTargetPrototype?.addEventListener;
+  disposeActiveRuntime = () => {
+    elementListeners.forEach(({ target, type, listener, options }) => {
+      target.removeEventListener(type, listener, options);
+    });
+    dispose();
+  };
+
+  if (eventTargetPrototype && originalElementAdd) {
+    eventTargetPrototype.addEventListener = function (type, listener, options) {
+      if (this !== window && this !== document) {
+        elementListeners.push({ target: this, type, listener, options });
+      }
+      return originalElementAdd.call(this, type, listener, options);
+    };
+  }
+  try {
+    for (const script of HOST_SCRIPTS) {
+      if (LEGACY_LANGUAGE_SCRIPTS.has(script.id)) continue;
+      try {
+        // Original prototype scripts, executed in document order after all DOM exists.
+        new Function(script.code)(); // eslint-disable-line no-new-func
+      } catch (error) {
+        console.error(`[gemrouter-host] script ${script.id} failed`, error);
+      }
+    }
+  } finally {
+    if (eventTargetPrototype && originalElementAdd) {
+      eventTargetPrototype.addEventListener = originalElementAdd;
     }
   }
   window.dispatchEvent(new Event('gr:hostready'));

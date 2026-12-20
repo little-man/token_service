@@ -143,7 +143,9 @@ export default function GemrouterHostApp() {
         ),
       );
       if (scroller) scroller.style.overflowY = locked ? 'hidden' : previousOverflow || 'auto';
-      document.querySelector('[data-gr-host-chrome]')?.toggleAttribute('inert', locked);
+      document
+        .querySelector('[data-gr-host-chrome] .gr-host-header')
+        ?.toggleAttribute('inert', locked);
       document.querySelector('.gr-host-pages')?.toggleAttribute('inert', locked);
       const frame = document.getElementById('homeFrame');
       if (frame) frame.toggleAttribute('inert', locked);
@@ -197,7 +199,9 @@ export default function GemrouterHostApp() {
       if (window.GR_goPath) delete window.GR_goPath;
       modalObserver.disconnect();
       if (scroller) scroller.style.overflowY = previousOverflow;
-      document.querySelector('[data-gr-host-chrome]')?.removeAttribute('inert');
+      document
+        .querySelector('[data-gr-host-chrome] .gr-host-header')
+        ?.removeAttribute('inert');
       document.querySelector('.gr-host-pages')?.removeAttribute('inert');
       document.getElementById('homeFrame')?.removeAttribute('inert');
       unmountLanguage();

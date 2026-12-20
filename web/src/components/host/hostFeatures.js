@@ -22,7 +22,11 @@ import {
 import { getUserIdFromLocalStorage } from '../../helpers/appBasics';
 import { initHostConsole } from './hostConsole';
 import { initHostAccount } from './hostAccount';
-import { acceptHostLogin, initHostSession } from './hostSession';
+import {
+  acceptHostLogin,
+  getHostAuthPath,
+  initHostSession,
+} from './hostSession';
 import { runHostAction } from './hostUI';
 
 let activeFeatures = null;
@@ -214,7 +218,7 @@ function initAuth(bag, statusPromise, sessionOptions) {
     event.stopImmediatePropagation();
     const pane = form.getAttribute('data-pane');
     if (pane === 'signup') {
-      window.location.assign('/register');
+      window.location.assign(getHostAuthPath('/register'));
       return;
     }
 
@@ -227,7 +231,7 @@ function initAuth(bag, statusPromise, sessionOptions) {
         const status = await statusPromise;
         if (status?.turnstile_check) {
           setNote(form, '当前环境需要安全验证，正在前往完整登录页');
-          window.location.assign('/login');
+          window.location.assign(getHostAuthPath());
           return;
         }
         if (status?.password_login_enabled === false) {

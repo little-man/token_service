@@ -20,7 +20,7 @@ import {
   mountHostLanguage,
   setHostLanguage,
 } from './hostI18n';
-import { syncHostSession } from './hostSession';
+import { openHostLogin, syncHostSession } from './hostSession';
 import { readConsoleUser } from '../../helpers/prototypeConsole';
 import { UserContext } from '../../context/User';
 import { HEADER_HTML, OVERLAYS_HTML } from './generated/hostMarkup';
@@ -108,6 +108,11 @@ export function GemrouterStandaloneShell({ children, title }) {
 export default function HostChrome({ standalone = false }) {
   const navigate = useNavigate();
   const rootRef = useRef(null);
+  const standaloneRef = useRef(standalone);
+  const [userState] = useContext(UserContext);
+  const currentUserRef = useRef(null);
+  standaloneRef.current = standalone;
+  currentUserRef.current = readConsoleUser(userState?.user);
   useHostSync();
 
   useEffect(() => {
@@ -131,6 +136,16 @@ export default function HostChrome({ standalone = false }) {
       event.preventDefault();
       event.stopImmediatePropagation();
       if (anchor.closest('.gr2-brand')) target = '/';
+      if (
+        !standaloneRef.current &&
+        !currentUserRef.current &&
+        new URL(target, window.location.origin).pathname.startsWith('/console')
+      ) {
+        if (!openHostLogin(target)) {
+          navigate(`/login?redirect=${encodeURIComponent(target)}`);
+        }
+        return;
+      }
       navigate(target);
     };
     root?.addEventListener('click', onLinkClick, true);
@@ -147,8 +162,14 @@ export default function HostChrome({ standalone = false }) {
       ref={rootRef}
     >
       <style data-gr-host-styles=''>{HOST_CSS}</style>
-      <div dangerouslySetInnerHTML={{ __html: HEADER_HTML }} />
-      <div dangerouslySetInnerHTML={{ __html: OVERLAYS_HTML }} />
+      <div
+        className='gr-host-header'
+        dangerouslySetInnerHTML={{ __html: HEADER_HTML }}
+      />
+      <div
+        className='gr-host-overlays'
+        dangerouslySetInnerHTML={{ __html: OVERLAYS_HTML }}
+      />
     </div>
   );
 }

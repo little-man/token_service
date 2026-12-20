@@ -723,6 +723,63 @@ body[theme-mode='dark'] .gr-public-header[data-scrolled='true'] {
   z-index: 100;
 }
 
+.gr-route-error {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: calc(100dvh - 180px);
+  padding: 48px 20px;
+}
+
+.gr-route-error__card {
+  width: min(100%, 440px);
+  padding: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: rgba(17, 20, 27, 0.92);
+  text-align: center;
+}
+
+.gr-route-error__card h2 {
+  margin: 0 0 12px;
+  color: #f5f5f5;
+  font-size: 22px;
+}
+
+.gr-route-error__card p {
+  margin: 0;
+  color: #a9b4c5;
+  line-height: 1.7;
+}
+
+.gr-route-error__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.gr-route-error__actions button,
+.gr-route-error__actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid rgba(102, 181, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(102, 181, 255, 0.12);
+  color: #b9d9f7;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gr-route-error__actions button {
+  background: #66b5ff;
+  color: #07111d;
+}
+
 .gr-standalone-main .semi-input-wrapper {
   min-height: 44px;
   border-radius: 10px;

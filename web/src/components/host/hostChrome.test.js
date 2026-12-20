@@ -10,6 +10,7 @@ import {
   isGemrouterShellPath,
   isGemrouterStandalonePath,
 } from '../../helpers/publicSite';
+import { parseHomeAnchor } from '../../helpers/gemrouterRoutes';
 
 function readSource(path) {
   return readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -71,6 +72,19 @@ describe('Gemrouter iframe navigation ownership', () => {
     expect(runtime).toContain("'grHost'");
     expect(runtime).toContain('LEGACY_LANGUAGE_SCRIPTS.has(script.id)');
     expect((frames.match(/window\.GR_goPath\(data\.grGo\)/g) || []).length).toBe(1);
-    expect((host.match(/initHostFrames\(\)/g) || []).length).toBe(1);
+    expect((host.match(/initHostFrames\(\{/g) || []).length).toBe(1);
+  });
+
+  test('keeps home service actions on the integration anchor', () => {
+    const host = readSource('./GemrouterHostApp.jsx');
+    const frames = readSource('./hostFrames.js');
+
+    expect(parseHomeAnchor('#integration')).toBe('integration');
+    expect(host).toContain("path === '/contact' && locationRef.current.pathname === '/'");
+    expect(host).toContain("navigateHomeAnchor('integration')");
+    expect(host).toContain('onHomeAnchor: navigateHomeAnchor');
+    expect(frames).toContain('a[href="#integration"]');
+    expect(frames).toContain("onHomeAnchor?.('integration')");
+    expect(frames).toContain('event.preventDefault()');
   });
 });

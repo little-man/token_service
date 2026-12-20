@@ -66,6 +66,20 @@ export default function GemrouterHostApp() {
     const root = rootRef.current;
     const initialRoute = parsePrototypePath(location.pathname);
     window.GR_currentRoute = initialRoute;
+    const navigateHomeAnchor = (id) => {
+      const anchor = parseHomeAnchor(`#${id}`);
+      if (!anchor || locationRef.current.pathname !== '/') return;
+      const hash = `#${anchor}`;
+      if (locationRef.current.hash === hash) {
+        sendHomeAnchor(document.getElementById('homeFrame'), hash);
+        return;
+      }
+      navigate({
+        pathname: '/',
+        search: locationRef.current.search,
+        hash,
+      });
+    };
     const navigateTo = (page, sub) => {
       const path = pathForPrototypeRoute(page, sub);
       if (path) navigate(path);
@@ -77,7 +91,12 @@ export default function GemrouterHostApp() {
     window.GR_navigate = navigateTo;
     window.GR_navigateHash = navigateHash;
     window.GR_goPath = (path) => {
-      if (path) navigate(path);
+      if (!path) return;
+      if (path === '/contact' && locationRef.current.pathname === '/') {
+        navigateHomeAnchor('integration');
+        return;
+      }
+      navigate(path);
     };
     const onLinkClick = (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -111,7 +130,9 @@ export default function GemrouterHostApp() {
       getCurrentUser: () => currentUserRef.current,
     });
     const unmountLanguage = mountHostLanguage(root);
-    const disposeFrames = initHostFrames();
+    const disposeFrames = initHostFrames({
+      onHomeAnchor: navigateHomeAnchor,
+    });
 
     const scroller = document.querySelector('.semi-layout-content');
     const previousOverflow = scroller?.style.overflowY;

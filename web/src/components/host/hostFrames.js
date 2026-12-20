@@ -12,7 +12,7 @@ function decodeSource(element) {
   return new TextDecoder().decode(bytes);
 }
 
-export function initHostFrames() {
+export function initHostFrames({ onHomeAnchor } = {}) {
   const home = document.getElementById('homeFrame');
   const docs = document.getElementById('docsFrame');
   const homeSource = document.getElementById('grHomeSrc');
@@ -21,11 +21,26 @@ export function initHostFrames() {
   const abort = new AbortController();
 
   function registerFrame(frame, kind) {
-    if (!frame?.contentDocument?.body) return;
+    const frameDocument = frame?.contentDocument;
+    if (!frameDocument?.body) return;
     disposers.get(frame)?.();
-    const dispose = mountHostLanguage(frame.contentDocument.body, kind);
-    disposers.set(frame, dispose);
-    frame.contentDocument
+    const disposeLanguage = mountHostLanguage(frameDocument.body, kind);
+    const onProcessClick = (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target.closest?.('a[href="#integration"]');
+      if (!anchor) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      onHomeAnchor?.('integration');
+    };
+    if (kind === 'home' && onHomeAnchor) {
+      frameDocument.addEventListener('click', onProcessClick, true);
+    }
+    disposers.set(frame, () => {
+      disposeLanguage();
+      frameDocument.removeEventListener('click', onProcessClick, true);
+    });
+    frameDocument
       .querySelectorAll('header.header, .nav')
       .forEach((element) => {
         element.style.display = 'none';

@@ -14,6 +14,8 @@ import { parsePrototypePath } from '../../helpers/gemrouterRoutes';
 import { getJson, hasHostSession, hostErrorMessage } from './hostData';
 import { runHostAction } from './hostUI';
 
+const LOGIN_RETURN_TO_KEY = 'gr-login-return-to';
+
 function notify(message) {
   window.grToast?.(String(message));
 }
@@ -57,6 +59,39 @@ function safeReturnTo(value) {
   }
 }
 
+export function openHostLogin(returnTo = '/console') {
+  if (typeof window.GR_authOpen !== 'function') return false;
+  try {
+    sessionStorage.setItem(LOGIN_RETURN_TO_KEY, safeReturnTo(returnTo));
+  } catch {
+    // Session storage can be unavailable in hardened browser contexts.
+  }
+  window.GR_authOpen('login');
+  return true;
+}
+
+export function getHostAuthPath(path = '/login') {
+  let returnTo = null;
+  try {
+    returnTo = sessionStorage.getItem(LOGIN_RETURN_TO_KEY);
+  } catch {
+    // Use the default console destination.
+  }
+  const authPath = path === '/register' ? '/register' : '/login';
+  return `${authPath}?redirect=${encodeURIComponent(safeReturnTo(returnTo))}`;
+}
+
+function consumeLoginReturnTo(value) {
+  let stored = null;
+  try {
+    stored = sessionStorage.getItem(LOGIN_RETURN_TO_KEY);
+    sessionStorage.removeItem(LOGIN_RETURN_TO_KEY);
+  } catch {
+    // Fall back to the default console destination.
+  }
+  return safeReturnTo(value || stored);
+}
+
 export async function acceptHostLogin(data, options) {
   setUserData(data);
   updateAPI();
@@ -70,7 +105,8 @@ export async function acceptHostLogin(data, options) {
   }
   window.GR_authClose?.();
   syncHostSession(data);
-  options.navigate(safeReturnTo(options.returnTo));
+  options.navigate(consumeLoginReturnTo(options.returnTo));
+  window.GR_applyLanguage?.(localStorage.getItem('gr-lang-v5') || 'zh');
   window.dispatchEvent(new CustomEvent('gr:session', { detail: { signedIn: true } }));
 }
 
@@ -123,6 +159,7 @@ export function initHostSession(bag, options) {
       window.GR_authClose?.();
       document.querySelectorAll('.gr-account-modal, .gr-operation-modal').forEach((element) => element.remove());
       options.navigate('/');
+      window.GR_applyLanguage?.(localStorage.getItem('gr-lang-v5') || 'zh');
       window.dispatchEvent(new CustomEvent('gr:session', { detail: { signedIn: false } }));
       notify('已退出登录');
     }, { loadingText: '退出中…' });

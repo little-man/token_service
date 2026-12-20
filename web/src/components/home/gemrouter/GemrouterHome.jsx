@@ -14,7 +14,6 @@ import {
   FOOTER_MARKUP,
   SECTION_MARKUP,
 } from './generated/prototypeMarkup';
-import HostChrome from '../../host/HostChrome';
 import { useGemFlow } from './useGemFlow';
 import useHomeInteractions from './useHomeInteractions';
 import './gemrouter-home.css';
@@ -69,8 +68,6 @@ export default function GemrouterHome() {
 
   return (
     <>
-      {/* Unified prototype site header, identical on every public page. */}
-      <HostChrome />
       <div className='gr-home' data-theme={theme} ref={rootRef}>
         <style data-gr-prototype-styles=''>{prototypeStyles}</style>
         <main>

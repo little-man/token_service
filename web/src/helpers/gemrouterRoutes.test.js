@@ -29,11 +29,13 @@ describe('Gemrouter pathname routing', () => {
     expect(parseLegacyPrototypeHash('/market', '#/unknown')).toBeNull();
   });
 
-  test('accepts only known home module anchors', () => {
+  test('accepts only anchors present in the active home snapshot', () => {
     expect(HOME_ANCHOR_IDS).toHaveLength(12);
-    expect(parseHomeAnchor('#home-quick-start')).toBe('home-quick-start');
-    expect(parseHomeAnchor('#home-footer')).toBe('home-footer');
-    expect(parseHomeAnchor('#home-quick%2Dstart')).toBe('home-quick-start');
+    expect(parseHomeAnchor('#quick')).toBe('quick');
+    expect(parseHomeAnchor('#cost')).toBe('cost');
+    expect(parseHomeAnchor('#trial')).toBe('trial');
+    expect(parseHomeAnchor('#home-quick-start')).toBeNull();
+    expect(parseHomeAnchor('#home-footer')).toBeNull();
     expect(parseHomeAnchor('#/market')).toBeNull();
     expect(parseHomeAnchor('#unknown')).toBeNull();
     expect(parseHomeAnchor('')).toBeNull();

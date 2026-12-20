@@ -22,18 +22,18 @@ export const PUBLIC_PATH_BY_PAGE = Object.freeze({
 });
 
 export const HOME_ANCHOR_IDS = Object.freeze([
-  'home-hero',
-  'home-trust',
-  'home-quick-start',
-  'home-capabilities',
-  'home-routing',
-  'home-cost',
-  'home-compatibility',
-  'home-budget',
-  'home-ecosystem',
-  'home-plans',
-  'home-steps',
-  'home-footer',
+  'top',
+  'home',
+  'quick',
+  'platform',
+  'routing',
+  'cost',
+  'compliance',
+  'budget',
+  'ecosystem',
+  'plans',
+  'integration',
+  'trial',
 ]);
 
 export function parseHomeAnchor(hash) {
@@ -112,6 +112,9 @@ const TITLE_BY_CONSOLE_SUB = Object.freeze({
 });
 
 export function getPrototypeTitle(route, language) {
+  if (route?.page === 'home') {
+    return 'gemrouter · One API gateway for enterprise AI';
+  }
   const lang = language === 'en' ? 'en' : 'zh';
   const title = route?.page === 'console'
     ? TITLE_BY_CONSOLE_SUB[route.sub] || TITLE_BY_PAGE.console

@@ -30,8 +30,9 @@ import {
 import { Layout, Button, Space } from '@douyinfe/semi-ui';
 import { IconClose } from '@douyinfe/semi-icons';
 import App from '../../App';
-import { GemrouterStandaloneShell } from '../host/HostChrome';
+import HostChrome, { GemrouterStandaloneShell } from '../host/HostChrome';
 import StickyTableScrollbar from '../common/ui/StickyTableScrollbar';
+import RouteErrorBoundary from '../common/ui/RouteErrorBoundary';
 import { ToastContainer } from 'react-toastify';
 import React, { lazy, Suspense, useContext, useEffect, useState } from 'react';
 import { useIsMobile } from '../../hooks/common/useIsMobile';
@@ -196,7 +197,7 @@ const PageLayout = () => {
     if (logo) {
       const linkElement = document.querySelector("link[rel~='icon']");
       if (linkElement) {
-        linkElement.href = logo;
+        linkElement.href = isGemrouterSite ? '/gemrouter/favicon.svg' : logo;
       }
     }
   };
@@ -545,9 +546,14 @@ const PageLayout = () => {
               position: 'relative',
             }}
           >
+            {isPrototypeShell ? (
+              <HostChrome standalone={isStandaloneShell} />
+            ) : null}
             {isStandaloneShell ? (
               <GemrouterStandaloneShell title={t(standaloneTitleKey || 'Gemrouter')}>
-                <App />
+                <RouteErrorBoundary key={location.pathname}>
+                  <App />
+                </RouteErrorBoundary>
               </GemrouterStandaloneShell>
             ) : (
               <App />

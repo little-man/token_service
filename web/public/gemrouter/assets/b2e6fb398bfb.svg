@@ -1,0 +1,22 @@
+<svg width="476" height="286" viewBox="0 0 476 286" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g opacity="0.66" clip-path="url(#clip0_283_10510)">
+<g filter="url(#filter0_f_283_10510)">
+<path d="M238 271C355.637 271 451 213.692 451 143C451 72.3075 355.637 15 238 15C120.363 15 25 72.3075 25 143C25 213.692 120.363 271 238 271Z" fill="url(#paint0_radial_283_10510)"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_283_10510" x="-19.7" y="-29.7" width="515.4" height="345.4" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="22.35" result="effect1_foregroundBlur_283_10510"/>
+</filter>
+<radialGradient id="paint0_radial_283_10510" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(238 143) scale(213 128)">
+<stop stop-color="#587AC2" stop-opacity="0.31"/>
+<stop offset="0.62" stop-color="#3C60A6" stop-opacity="0.18"/>
+<stop offset="1" stop-color="#35558F" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="clip0_283_10510">
+<rect width="476" height="286" fill="white"/>
+</clipPath>
+</defs>
+</svg>

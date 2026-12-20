@@ -42,6 +42,7 @@ import {
   isPasskeySupported,
   safeInternalRedirectPath,
   redirectApplyIntentToAdminIfNeeded,
+  isGemrouterSite,
 } from '../../helpers';
 import Turnstile from 'react-turnstile';
 import {
@@ -637,9 +638,11 @@ const LoginForm = () => {
         <div className='w-full max-w-md'>
           <div className='gr-auth-brand flex items-center justify-center mb-6'>
             <img src={logo} alt='gemrouter' className='gr-auth-brand__mark' />
-            <Title heading={3} className='gr-auth-brand__wordmark !text-gray-800 dark:!text-gray-200'>
-              {systemName}
-            </Title>
+            {!isGemrouterSite && (
+              <Title heading={3} className='gr-auth-brand__wordmark !text-gray-800 dark:!text-gray-200'>
+                {systemName}
+              </Title>
+            )}
           </div>
 
           {sessionNotice}
@@ -1197,7 +1200,9 @@ const LoginForm = () => {
         <div className='w-full max-w-md'>
           <div className='gr-auth-brand flex items-center justify-center mb-6'>
             <img src={logo} alt='gemrouter' className='gr-auth-brand__mark' />
-            <Title heading={3} className='gr-auth-brand__wordmark'>{systemName}</Title>
+            {!isGemrouterSite && (
+              <Title heading={3} className='gr-auth-brand__wordmark'>{systemName}</Title>
+            )}
           </div>
 
           {sessionNotice}

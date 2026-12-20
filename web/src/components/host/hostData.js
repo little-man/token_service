@@ -182,7 +182,7 @@ export function syncMarketHeadline() {
   const vendorCount = window.__grMarketVendorCount;
   let zh = false;
   try {
-    zh = localStorage.getItem('gr-lang-v5') === 'zh';
+    zh = localStorage.getItem('gr-lang-v5') !== 'en';
   } catch {}
   const countText = typeof count === 'undefined'
     ? zh ? '模型加载中，' : 'Loading models,'

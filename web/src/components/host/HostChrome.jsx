@@ -62,6 +62,7 @@ export function GemrouterStandaloneShell({ children, title }) {
   }, [title]);
 
   useEffect(() => {
+    ensureHostScripts();
     const onAuthEntry = (event) => {
       if (!event.target.closest?.('#authEntry')) return;
       event.preventDefault();
@@ -83,7 +84,6 @@ export function GemrouterStandaloneShell({ children, title }) {
 
   return (
     <div className='gr-standalone-shell'>
-      <HostChrome />
       <main className='gr-standalone-main'>{children}</main>
       <footer className='gr-standalone-footer'>
         <Link to='/' className='gr-standalone-footer__brand'>
@@ -105,23 +105,19 @@ export function GemrouterStandaloneShell({ children, title }) {
   );
 }
 
-export default function HostChrome() {
+export default function HostChrome({ standalone = false }) {
   const navigate = useNavigate();
+  const rootRef = useRef(null);
   useHostSync();
 
   useEffect(() => {
-    ensureHostScripts();
-    const unmountLanguage = mountHostLanguage(
-      document.querySelector('.gr-host-chrome'),
-    );
-    const route = parsePrototypePath(window.location.pathname);
-    window.GR_currentRoute = route;
-    if (route) window.GR_route?.(route);
+    const root = rootRef.current;
+    const unmountLanguage = mountHostLanguage(root);
     setHostLanguage(getHostLanguage());
-    window.dispatchEvent(new CustomEvent('gr:routechange', { detail: route }));
     const onLinkClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = event.target.closest?.('a[href]');
-      if (!anchor) return;
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
       const href = anchor.getAttribute('href') || '';
       const legacy = parseLegacyPrototypeHash(window.location.pathname, href);
       let target = legacy?.path;
@@ -133,17 +129,23 @@ export default function HostChrome() {
       }
       if (!target) return;
       event.preventDefault();
+      event.stopImmediatePropagation();
+      if (anchor.closest('.gr2-brand')) target = '/';
       navigate(target);
     };
-    document.addEventListener('click', onLinkClick, true);
+    root?.addEventListener('click', onLinkClick, true);
     return () => {
-      document.removeEventListener('click', onLinkClick, true);
+      root?.removeEventListener('click', onLinkClick, true);
       unmountLanguage();
     };
   }, [navigate]);
 
   return (
-    <div className='gr-host-chrome'>
+    <div
+      className={`gr-host-chrome${standalone ? ' gr-host-chrome--standalone' : ''}`}
+      data-gr-host-chrome=''
+      ref={rootRef}
+    >
       <style data-gr-host-styles=''>{HOST_CSS}</style>
       <div dangerouslySetInnerHTML={{ __html: HEADER_HTML }} />
       <div dangerouslySetInnerHTML={{ __html: OVERLAYS_HTML }} />

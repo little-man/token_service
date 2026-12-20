@@ -11,9 +11,7 @@
 import { useContext, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  HEADER_HTML,
   PAGES_HTML,
-  OVERLAYS_HTML,
   HOME_SOURCE_B64,
   DOCS_SOURCE_B64,
 } from './generated/hostMarkup';
@@ -30,7 +28,6 @@ import {
   mountHostLanguage,
   setHostLanguage,
 } from './hostI18n';
-import { useHostSync } from './HostChrome';
 import {
   parseHomeAnchor,
   parseLegacyPrototypeHash,
@@ -55,17 +52,18 @@ export default function GemrouterHostApp() {
   const currentUser = readConsoleUser(userState?.user);
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
+  const rootRef = useRef(null);
   const pendingHomeAnchorRef = useRef(null);
   const homeFrameReadyRef = useRef(false);
   const locationRef = useRef(location);
   locationRef.current = location;
-  useHostSync();
 
   useEffect(() => {
     syncHostSession(currentUser);
   }, [currentUser]);
 
   useEffect(() => {
+    const root = rootRef.current;
     const initialRoute = parsePrototypePath(location.pathname);
     window.GR_currentRoute = initialRoute;
     const navigateTo = (page, sub) => {
@@ -105,16 +103,14 @@ export default function GemrouterHostApp() {
       if (isBrand) target = '/';
       navigate(target);
     };
-    document.addEventListener('click', onLinkClick, true);
+    root?.addEventListener('click', onLinkClick, true);
     ensureHostScripts();
     initHostFeatures({
       userDispatch,
       navigate,
       getCurrentUser: () => currentUserRef.current,
     });
-    const unmountLanguage = mountHostLanguage(
-      document.querySelector('.gr-host-app'),
-    );
+    const unmountLanguage = mountHostLanguage(root);
     const disposeFrames = initHostFrames();
 
     const scroller = document.querySelector('.semi-layout-content');
@@ -126,7 +122,7 @@ export default function GemrouterHostApp() {
         ),
       );
       if (scroller) scroller.style.overflowY = locked ? 'hidden' : previousOverflow || 'auto';
-      document.querySelector('.gr-host-header')?.toggleAttribute('inert', locked);
+      document.querySelector('[data-gr-host-chrome]')?.toggleAttribute('inert', locked);
       document.querySelector('.gr-host-pages')?.toggleAttribute('inert', locked);
       const frame = document.getElementById('homeFrame');
       if (frame) frame.toggleAttribute('inert', locked);
@@ -169,18 +165,18 @@ export default function GemrouterHostApp() {
     };
     frame?.addEventListener('load', onHomeLoad);
     window.addEventListener('message', onHomeAnchorChange);
-    document.querySelector('.gr-host-app')?.classList.remove('gr-host-booting');
+    root?.classList.remove('gr-host-booting');
 
     return () => {
       frame?.removeEventListener('load', onHomeLoad);
       window.removeEventListener('message', onHomeAnchorChange);
-      document.removeEventListener('click', onLinkClick, true);
+      root?.removeEventListener('click', onLinkClick, true);
       if (window.GR_navigate === navigateTo) delete window.GR_navigate;
       if (window.GR_navigateHash === navigateHash) delete window.GR_navigateHash;
       if (window.GR_goPath) delete window.GR_goPath;
       modalObserver.disconnect();
       if (scroller) scroller.style.overflowY = previousOverflow;
-      document.querySelector('.gr-host-header')?.removeAttribute('inert');
+      document.querySelector('[data-gr-host-chrome]')?.removeAttribute('inert');
       document.querySelector('.gr-host-pages')?.removeAttribute('inert');
       document.getElementById('homeFrame')?.removeAttribute('inert');
       unmountLanguage();
@@ -232,7 +228,7 @@ export default function GemrouterHostApp() {
   }, [location.pathname, location.hash, navigate]);
 
   return (
-    <div className='gr-host-app gr-host-booting'>
+    <div className='gr-host-app gr-host-booting' ref={rootRef}>
       <style data-gr-host-styles=''>{HOST_CSS}</style>
       <div className='gr-host-boot-status' role='status'>
         <span className='gr-spinner' aria-hidden='true' />正在加载页面…
@@ -248,16 +244,8 @@ export default function GemrouterHostApp() {
         dangerouslySetInnerHTML={{ __html: DOCS_SOURCE_B64 }}
       />
       <div
-        className='gr-host-header'
-        dangerouslySetInnerHTML={{ __html: HEADER_HTML }}
-      />
-      <div
         className='gr-host-pages'
         dangerouslySetInnerHTML={{ __html: PAGES_HTML }}
-      />
-      <div
-        className='gr-host-overlays'
-        dangerouslySetInnerHTML={{ __html: OVERLAYS_HTML }}
       />
     </div>
   );

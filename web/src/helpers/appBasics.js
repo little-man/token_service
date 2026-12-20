@@ -23,6 +23,9 @@ import { normalizeLanguage } from '../i18n/language';
 import { isGemrouterSite } from './publicSite';
 import { getPrototypeTitle, parsePrototypePath } from './gemrouterRoutes';
 
+// All Semi notifications auto-dismiss within 3 seconds.
+Toast.config({ duration: 3 });
+
 export function getSystemName(language) {
   if (isGemrouterSite) {
     return 'gemrouter';

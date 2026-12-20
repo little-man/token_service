@@ -45,6 +45,23 @@ describe('Gemrouter shared chrome ownership', () => {
     expect(shared).not.toContain('ensureHostScripts()');
   });
 
+  test('collapses the persistent account menu until the trigger opens it', () => {
+    const styles = readSource('../layout/public/public-layout.css');
+    const session = readSource('./hostSession.js');
+
+    expect(styles).toMatch(
+      /\.gr-host-chrome \.account:not\(\.open\) \.account-pop\s*\{\s*display: none;/,
+    );
+    expect(styles).toMatch(
+      /\.gr-host-chrome \.account\.open \.account-pop\s*\{\s*display: block;/,
+    );
+    expect(styles).toContain('.gr-host-chrome #accountMenu[hidden]');
+    expect(session).toContain("account?.classList.toggle('open', open)");
+    expect(session).toContain(
+      "trigger?.setAttribute('aria-expanded', open ? 'true' : 'false')",
+    );
+  });
+
   test('keeps repeated route transitions on the same chrome invariant', () => {
     const layout = readSource('../layout/PageLayout.jsx');
     const chrome = readSource('./HostChrome.jsx');

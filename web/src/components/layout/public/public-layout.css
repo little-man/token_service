@@ -717,6 +717,62 @@ body[theme-mode='dark'] .gr-public-header[data-scrolled='true'] {
   padding-top: 24px;
 }
 
+.gr-host-chrome #authEntry[hidden],
+.gr-host-chrome #accountMenu[hidden],
+.gr-host-chrome #mnavAccount[hidden] {
+  display: none !important;
+}
+
+.gr-host-chrome .account-pop {
+  min-width: 168px;
+  padding: 5px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+}
+
+.gr-host-chrome .account:not(.open) .account-pop {
+  display: none;
+}
+
+.gr-host-chrome .account.open .account-pop {
+  display: block;
+}
+
+.gr-host-chrome .account-pop button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink2);
+  text-align: left;
+  font: 12px var(--fb);
+  cursor: pointer;
+}
+
+.gr-host-chrome .account-pop button:hover,
+.gr-host-chrome .account-pop button:focus-visible {
+  background: rgba(var(--accRGB), 0.09);
+  color: var(--ink);
+}
+
+.gr-host-chrome .account-pop .account-logout {
+  color: var(--bad);
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 9px;
+}
+
+.gr-host-chrome .account-caret {
+  transition: transform 160ms ease;
+}
+
+.gr-host-chrome .account.open .account-caret {
+  transform: rotate(180deg);
+}
+
 .gr-host-chrome--standalone {
   position: sticky;
   top: 0;

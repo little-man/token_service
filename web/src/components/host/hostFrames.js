@@ -70,7 +70,11 @@ export function initHostFrames({ onHomeAnchor } = {}) {
   function mountHome() {
     if (!home || !homeSource || home.__grMounted) return;
     home.__grMounted = true;
-    home.srcdoc = decodeSource(homeSource);
+    const source = decodeSource(homeSource);
+    home.srcdoc = source.replace(
+      '</head>',
+      '<style>@media (min-width:981px){#home .hero-copy{padding-top:76px}}</style></head>',
+    );
   }
 
   function mountDocs() {

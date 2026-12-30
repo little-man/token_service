@@ -76,6 +76,7 @@ const CompactActionMenu = ({
   onNoticeOpen,
   onSearchOpen,
   isRootUser,
+  isAdminUser,
   changelogEnabled,
   onChangelogOpen,
   theme,
@@ -190,42 +191,46 @@ const CompactActionMenu = ({
                 </span>
               </Dropdown.Item>
 
-              <Dropdown.Divider
-                className={isRootUser ? 'xl:!hidden' : undefined}
-              />
-              <div className='px-3 pb-1 pt-1.5 text-xs font-medium text-semi-color-text-2 dark:text-gray-400'>
-                {t('选择主题')}
-              </div>
-              {themeOptions.map((option) => {
-                const Icon = option.icon;
-                const selected = theme === option.key;
+              {isAdminUser ? (
+                <>
+                  <Dropdown.Divider
+                    className={isRootUser ? 'xl:!hidden' : undefined}
+                  />
+                  <div className='px-3 pb-1 pt-1.5 text-xs font-medium text-semi-color-text-2 dark:text-gray-400'>
+                    {t('选择主题')}
+                  </div>
+                  {themeOptions.map((option) => {
+                    const Icon = option.icon;
+                    const selected = theme === option.key;
 
-                return (
-                  <Dropdown.Item
-                    key={option.key}
-                    icon={<Icon size={17} />}
-                    onClick={() =>
-                      closeMenuAction(() => onThemeToggle(option.key))
-                    }
-                    className={`${compactMenuItemClass} ${
-                      selected
-                        ? '!bg-semi-color-primary-light-default !font-semibold'
-                        : ''
-                    }`}
-                  >
-                    <span className='flex min-w-[156px] items-center justify-between gap-3'>
-                      <span>{t(option.label)}</span>
-                      {selected ? (
-                        <Check
-                          size={15}
-                          className='text-semi-color-primary'
-                          aria-hidden='true'
-                        />
-                      ) : null}
-                    </span>
-                  </Dropdown.Item>
-                );
-              })}
+                    return (
+                      <Dropdown.Item
+                        key={option.key}
+                        icon={<Icon size={17} />}
+                        onClick={() =>
+                          closeMenuAction(() => onThemeToggle(option.key))
+                        }
+                        className={`${compactMenuItemClass} ${
+                          selected
+                            ? '!bg-semi-color-primary-light-default !font-semibold'
+                            : ''
+                        }`}
+                      >
+                        <span className='flex min-w-[156px] items-center justify-between gap-3'>
+                          <span>{t(option.label)}</span>
+                          {selected ? (
+                            <Check
+                              size={15}
+                              className='text-semi-color-primary'
+                              aria-hidden='true'
+                            />
+                          ) : null}
+                        </span>
+                      </Dropdown.Item>
+                    );
+                  })}
+                </>
+              ) : null}
 
               {changelogEnabled ? (
                 <>
@@ -278,6 +283,7 @@ const ActionButtons = ({
   const [changelogVisible, setChangelogVisible] = useState(false);
   const [quickSearchVisible, setQuickSearchVisible] = useState(false);
   const isRootUser = Number(userState?.user?.role) >= USER_ROLES.ROOT;
+  const isAdminUser = Number(userState?.user?.role) >= USER_ROLES.ADMIN;
   const openChangelog = () => setChangelogVisible(true);
   const openQuickSearch = () => {
     if (isRootUser) {
@@ -314,9 +320,11 @@ const ActionButtons = ({
           />
         </div>
 
-        <div className='hidden min-[1600px]:block'>
-          <ThemeToggle theme={theme} onThemeToggle={onThemeToggle} t={t} />
-        </div>
+        {isAdminUser ? (
+          <div className='hidden min-[1600px]:block'>
+            <ThemeToggle theme={theme} onThemeToggle={onThemeToggle} t={t} />
+          </div>
+        ) : null}
 
         <div className='hidden xl:block'>
           <LanguageSelector
@@ -331,6 +339,7 @@ const ActionButtons = ({
             onNoticeOpen={onNoticeOpen}
             onSearchOpen={openQuickSearch}
             isRootUser={isRootUser}
+            isAdminUser={isAdminUser}
             changelogEnabled={changelogEnabled}
             onChangelogOpen={openChangelog}
             theme={theme}

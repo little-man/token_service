@@ -13,6 +13,9 @@ export function localizeHomeText(original, language, i18n) {
   const key = source.trim();
   const chinese = HOME_TEXT_ZH[key];
   if (language === 'zh' || language?.startsWith('zh')) {
+    if (language !== 'zh-CN' && chinese && i18n?.exists(chinese)) {
+      return i18n.t(chinese);
+    }
     return chinese || source;
   }
   if (!language || language === 'en' || language.startsWith('en')) {
@@ -30,7 +33,9 @@ export function setHomeText(element, original, language, i18n, chinese) {
     originals.set(node, original);
     if (chinese) dynamicChinese.set(node, chinese);
     const localized = language?.startsWith('zh')
-      ? chinese || localizeHomeText(original, language, i18n)
+      ? language !== 'zh-CN' && chinese && i18n?.exists(chinese)
+        ? i18n.t(chinese)
+        : chinese || localizeHomeText(original, language, i18n)
       : localizeHomeText(original, language, i18n);
     node.nodeValue = localized;
   }
@@ -51,7 +56,9 @@ export function applyHomeLanguage(root, language, i18n) {
     const tail = original.match(/\s*$/)?.[0] || '';
     const chinese = language?.startsWith('zh') && dynamicChinese.get(node);
     const translated = (
-      chinese || localizeHomeText(original, language, i18n)
+      language !== 'zh-CN' && chinese && i18n?.exists(chinese)
+        ? i18n.t(chinese)
+        : chinese || localizeHomeText(original, language, i18n)
     ).trim();
     node.nodeValue = lead + translated + tail;
   }
@@ -62,11 +69,14 @@ export function applyHomeLanguage(root, language, i18n) {
       ? '中文'
       : language?.startsWith('en')
         ? 'EN'
-        : String(language || 'en').slice(0, 2).toUpperCase();
+        : String(language || 'en')
+            .slice(0, 2)
+            .toUpperCase();
   }
   root.querySelectorAll('#langMenu [data-lang]').forEach((button) => {
     const value = button.getAttribute('data-lang');
-    const active = value === language || (value === 'zh' && language?.startsWith('zh'));
+    const active =
+      value === language || (value === 'zh' && language?.startsWith('zh'));
     button.classList.toggle('cur', active);
   });
   document.documentElement.setAttribute(

@@ -50,7 +50,9 @@ const getSystemTheme = () => {
 export const ThemeProvider = ({ children }) => {
   const [theme, _setTheme] = useState(() => {
     try {
-      return localStorage.getItem('theme-mode') || defaultTheme;
+      return isGemrouterSite
+        ? 'dark'
+        : localStorage.getItem('theme-mode') || defaultTheme;
     } catch {
       return defaultTheme;
     }
@@ -59,7 +61,11 @@ export const ThemeProvider = ({ children }) => {
   const [systemTheme, setSystemTheme] = useState(getSystemTheme());
 
   // 计算实际应用的主题
-  const actualTheme = theme === 'auto' ? systemTheme : theme;
+  const actualTheme = isGemrouterSite
+    ? 'dark'
+    : theme === 'auto'
+      ? systemTheme
+      : theme;
 
   // 监听系统主题变化
   useEffect(() => {
@@ -104,6 +110,10 @@ export const ThemeProvider = ({ children }) => {
   }, [actualTheme]);
 
   const setTheme = useCallback((newTheme) => {
+    if (isGemrouterSite) {
+      _setTheme('dark');
+      return;
+    }
     let themeValue;
 
     if (typeof newTheme === 'boolean') {

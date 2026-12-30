@@ -5,12 +5,11 @@
       <a href="#" data-to="#/market">Models</a>
       <a href="#" data-to="#/trial">Playground</a>
       <a href="#" data-to="#/docs">Docs</a>
-      <a href="#" data-to="#/contact">Contact</a>
       <a href="#" data-to="#/console">Console</a>
       <a href="#" data-to="#/pricing">Pricing</a>
+      <a href="#" data-to="#/contact">Contact</a>
     </nav>
     <div class="hr">
-      <button class="skin-t" id="skinT" type="button" aria-label="Theme" title="Theme"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M18.6 5.4l-1.8 1.8M7.2 16.8l-1.8 1.8"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13.2A8.4 8.4 0 1 1 10.8 4a6.6 6.6 0 0 0 9.2 9.2z"/></svg></button>
       <div class="lang" id="lang">
         <button class="lang-btn" id="langBtn" aria-haspopup="true" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.6 3 14.4 0 18M12 3c-3 3.6-3 14.4 0 18"/></svg>
@@ -184,7 +183,7 @@
     </div>
 
     <div class="caps rv">
-      <a class="cap-card b" href="#/console" data-nav="console">
+      <a class="cap-card b" href="#routing" data-anchor="routing">
         
         <svg class="cap-art" viewBox="0 0 260 230" aria-hidden="true">
           <defs>
@@ -252,7 +251,7 @@
         <p>Attribute every call to its API key and project.</p>
       </a>
 
-      <a class="cap-card p" href="#/console" data-nav="console">
+      <a class="cap-card p" href="#compliance" data-anchor="compliance">
         
         <svg class="cap-art" viewBox="0 0 260 230" aria-hidden="true">
           <defs>
@@ -551,12 +550,12 @@
 
         <div class="bd-step"><span>02 /</span><b>How often will you use it?</b></div>
         <div class="radios" id="lvRadios">
-          <button class="rd" type="button" data-lv="light"><b>Light</b><span>Pilot testing</span></button>
-          <button class="rd on" type="button" data-lv="standard"><b>Standard</b><span>Daily use</span></button>
-          <button class="rd" type="button" data-lv="heavy"><b>Heavy</b><span>High volume</span></button>
+          <button class="rd" type="button" data-lv="light"><b>Light</b><span>20M tokens / month</span></button>
+          <button class="rd on" type="button" data-lv="standard"><b>Standard</b><span>100M tokens / month</span></button>
+          <button class="rd" type="button" data-lv="heavy"><b>Heavy</b><span>400M tokens / month</span></button>
         </div>
 
-        <p class="bd-note">Estimates assume 22 workdays per month and a typical input-to-output ratio for your use case. Image and video generation are priced separately and excluded from the token estimate.</p>
+        <p class="bd-note">Monthly token volumes are planning assumptions, not a fixed usage allowance. Image, audio and video may use separate billing units.</p>
 
         <div class="bd-foot">
           <p>Unused credit rolls over. For an estimate based on concurrency or QPS, talk to an engineer:</p>
@@ -567,28 +566,23 @@
       <div class="bd-r">
         <div class="tu-lbl">Suggested first top-up</div>
         <div class="tu-head">
-          <div class="tu-amt" id="tuAmt">$300</div>
+          <div class="tu-amt" id="tuAmt">$42</div>
           <div class="tu-bonus">
-            <span class="b">+5% bonus</span>
-            <div class="v"><span id="credit">$315</span><span> total credit</span></div>
+            <span class="b">+5% estimate</span>
+            <div class="v"><span id="credit">$43.8</span><span> total credit</span></div>
           </div>
         </div>
         <div class="tu-sub" id="tuSub">Customer support · Standard usage</div>
-        <div class="tu-sub2" id="tuSub2">About 1.5K tokens per request · Input/output ratio ≈ 4:1</div>
+        <div class="tu-sub2" id="tuSub2">About 1,500 tokens per request · Input/output ratio ≈ 4:1</div>
 
         <div class="seg" id="seg" aria-hidden="true"></div>
-        <div class="seg-cap"><span><b id="mCost">$250</b><span> estimated cost</span></span><span><b id="remain">$65</b><span> remaining</span></span></div>
+        <div class="seg-cap"><span><b id="mCost">$34.7</b><span> estimated cost</span></span><span><b id="remain">$7.0</b><span> remaining principal (excluding bonus)</span></span></div>
 
         <div class="bd-sep"></div>
-
         <div class="kv"><span>Monthly tokens</span><b id="mTokens">100M</b></div>
-        <div class="kv"><span>Primary model</span><b>DeepSeek V3.2</b></div>
-        <div class="kv"><span>Routing</span><b>Auto · Balanced</b></div>
-        <div class="kv"><span>Blended rate</span><b>$2.50 / 1M tokens</b></div>
-        <div class="kv" style="border-bottom:0"><span>Savings vs. list price</span><b class="g" id="mSave">$70</b></div>
 
-        <button class="btn btn-p" type="button" data-to="#/pricing">Get started with <span id="btnAmt">$300</span> <span class="arr">↗</span></button>
-        <div class="fin">This estimate is for planning only. Final pricing is subject to your confirmed quote.</div>
+        <button class="btn btn-p" id="budgetStart" type="button" data-to="#/trial">Get started with $41.7 ↗</button>
+        <div class="fin">For estimation only. Final pricing is subject to your confirmed quote. Bonuses and credited amounts are subject to the recharge confirmation page.</div>
       </div>
     </div>
   </div>
@@ -604,7 +598,7 @@
           <h2>Build on the same <span class="hl">AI gateway</span></h2>
           <p>Generate and distribute content using the same models, skills, tools and connectors across your workflows.</p>
         </div>
-        <a class="link" href="#" data-to="#/trial">Explore the ecosystem →</a>
+        <a class="link" href="#plans" data-anchor="plans">Explore the ecosystem →</a>
       </div>
     </div>
 
@@ -802,7 +796,7 @@
         <p>For teams integrating AI into core business workflows.</p>
         <div class="ptitle">Project-based</div>
         <div class="psub">Quote after assessment<br>From discovery and integration to ongoing improvements.</div>
-        <button class="btn" type="button" data-to="#/contact">Explore the process</button>
+        <button class="btn" type="button" data-anchor="integration">Explore the process</button>
         <ul>
           <li>Business interviews and workflow mapping</li>
           <li>Private knowledge integration and agent development</li>
@@ -941,15 +935,15 @@
         <h4>Product</h4>
         <ul>
           <li><a href="#" data-to="#/market">Model directory</a></li>
-          <li><a href="#" data-to="#/docs">Routing policies</a></li>
+          <li><a href="#routing" data-anchor="routing">Routing policies</a></li>
           <li><a href="#" data-to="#/console">Console</a></li>
-          <li><a href="#" data-to="#/pricing">Pricing</a></li>
+          <li><a href="#plans" data-anchor="plans">Pricing</a></li>
         </ul>
       </div>
       <div>
         <h4>Developers</h4>
         <ul>
-          <li><a href="#" data-to="#/docs">Quickstart</a></li>
+          <li><a href="#quick" data-anchor="quick">Quickstart</a></li>
           <li><a href="#" data-to="#/docs">Routing and fallbacks</a></li>
           <li><a href="#" data-to="#/docs">Error codes</a></li>
           <li><a href="#" data-to="#/docs">Changelog</a></li>
@@ -958,7 +952,7 @@
       <div>
         <h4>Company</h4>
         <ul>
-          <li><a href="#" data-to="#/contact">FDE services</a></li>
+          <li><a href="#plans" data-anchor="plans">FDE services</a></li>
           <li><a href="#" data-to="#/contact">Channel partners</a></li>
           <li><a href="#" data-to="#/contact">Contact us</a></li>
         </ul>
@@ -966,6 +960,7 @@
     </div>
     <div class="fb">
       <span>© 2026 Gemrouter · Shantou pilot enterprise</span>
+      <a href="#top" data-anchor="top">Back to top ↑</a>
     </div>
   </div>
 </footer>

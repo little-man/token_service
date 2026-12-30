@@ -3,6 +3,23 @@
  * Project: token-factory
  */
 
+.gr-pricing-recharge-host {
+  display: block;
+}
+
+.gr-pricing-recharge-mount,
+.gr-public-recharge {
+  width: 100%;
+}
+
+.gr-public-recharge .gr-plan-note__currency {
+  display: block;
+  margin-top: 14px;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
 .gr-recharge-selector {
   --recharge-border: rgba(148, 163, 184, 0.2);
   --recharge-muted: #94a3b8;

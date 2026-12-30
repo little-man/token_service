@@ -119,7 +119,6 @@ const ComputePage = lazy(() => import('./pages/Compute'));
 const GemrouterHostApp = lazy(
   () => import('./components/host/GemrouterHostApp'),
 );
-const GemrouterPlansPage = lazy(() => import('./pages/Gemrouter/PlansPage'));
 
 function DynamicOAuth2Callback() {
   const { provider } = useParams();
@@ -784,7 +783,7 @@ function App() {
                       replace
                     />
                   ) : (
-                    <GemrouterPlansPage />
+                    <GemrouterHostApp />
                   )
                 ) : pricingRequireAuth ? (
                   <PrivateRoute>

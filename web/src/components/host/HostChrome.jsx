@@ -25,10 +25,8 @@ import { UserContext } from '../../context/User';
 import { HEADER_HTML, OVERLAYS_HTML } from './generated/hostMarkup';
 import { HOST_CSS } from './generated/hostStyles';
 import '../layout/public/public-layout.css';
-import {
-  parseLegacyPrototypeHash,
-  parsePrototypePath,
-} from '../../helpers/gemrouterRoutes';
+import { parseLegacyPrototypeHash } from '../../helpers/gemrouterRoutes';
+import { safeInternalRedirectPath } from '../../helpers/auth';
 
 export function useHostSync() {
   const { i18n } = useTranslation();
@@ -131,13 +129,11 @@ export default function HostChrome({ standalone = false }) {
       let target = legacy?.path;
       if (!target && href && !href.startsWith('#')) {
         const url = new URL(anchor.href, window.location.origin);
-        if (
-          url.origin === window.location.origin &&
-          parsePrototypePath(url.pathname)
-        ) {
+        if (url.origin === window.location.origin) {
           target = `${url.pathname}${url.search}${url.hash}`;
         }
       }
+      target = safeInternalRedirectPath(target);
       if (!target) return;
       event.preventDefault();
       event.stopImmediatePropagation();

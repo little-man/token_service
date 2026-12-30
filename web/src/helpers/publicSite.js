@@ -5,6 +5,7 @@
 
 const GEMROUTER_PROTOTYPE_PATHS = new Set([
   '/market',
+  '/pricing',
   '/trial',
   '/contact',
   '/docs',

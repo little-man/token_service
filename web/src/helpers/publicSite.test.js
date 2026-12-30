@@ -34,7 +34,7 @@ describe('public site version and routes', () => {
     expect(isGemrouterShellPath('/market/', 'legacy')).toBe(false);
     expect(isGemrouterShellPath('/console/user', 'gemrouter')).toBe(false);
     expect(isGemrouterPrototypePath('/', 'gemrouter')).toBe(false);
-    expect(isGemrouterPrototypePath('/pricing', 'gemrouter')).toBe(false);
+    expect(isGemrouterPrototypePath('/pricing', 'gemrouter')).toBe(true);
     expect(isGemrouterPrototypePath('/docs/', 'gemrouter')).toBe(true);
     expect(isGemrouterPrototypePath('/console', 'gemrouter')).toBe(false);
     expect(isGemrouterPrototypePath('/', 'legacy')).toBe(false);

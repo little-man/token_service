@@ -53,8 +53,6 @@ import {
 import { IconGift } from '@douyinfe/semi-icons';
 import { getCurrencyConfig } from '../../helpers/render';
 import { getPayMethodDisplayName, isPayMethodUnavailable } from '../../helpers';
-import { isGemrouterSite } from '../../helpers/publicSite';
-import RechargeSelector from '../recharge/RechargeSelector';
 import SubscriptionPlansCard from './SubscriptionPlansCard';
 import './preset-amount-card.css';
 
@@ -143,9 +141,6 @@ const RechargeCard = ({
   renderQuota,
   statusLoading,
   topupInfo,
-  rechargeSelection,
-  rechargeConfig,
-  onRechargeSelectionChange,
   onOpenHistory,
   onOpenRefund,
   enableWaffoTopUp,
@@ -301,78 +296,62 @@ const RechargeCard = ({
             initValues={{ topUpCount: topUpCount }}
           >
             <div className='space-y-6'>
-              {isGemrouterSite ? (
-                <RechargeSelector
-                  value={rechargeSelection}
-                  onChange={onRechargeSelectionChange}
-                  config={rechargeConfig}
-                  actions={<></>}
-                />
-              ) : null}
               {(enableOnlineTopUp ||
                 enableStripeTopUp ||
                 enableAntomTopUp ||
                 enableWaffoTopUp ||
                 enableUcoinTopUp) && (
                 <Row gutter={12}>
-                  {!isGemrouterSite ? (
-                    <Col xs={24} sm={24} md={24} lg={10} xl={10}>
-                      <Form.InputNumber
-                        field='topUpCount'
-                        label={t('充值金额')}
-                        disabled={
-                          !enableOnlineTopUp &&
-                          !enableStripeTopUp &&
-                          !enableAntomTopUp &&
-                          !enableWaffoTopUp &&
-                          !enableUcoinTopUp
+                  <Col xs={24} sm={24} md={24} lg={10} xl={10}>
+                    <Form.InputNumber
+                      field='topUpCount'
+                      label={t('充值金额')}
+                      disabled={
+                        !enableOnlineTopUp &&
+                        !enableStripeTopUp &&
+                        !enableAntomTopUp &&
+                        !enableWaffoTopUp &&
+                        !enableUcoinTopUp
+                      }
+                      placeholder={t('请输入充值金额')}
+                      value={topUpCount}
+                      min={minTopUp}
+                      max={999999999}
+                      step={1}
+                      precision={2}
+                      onChange={async (value) => {
+                        if (value && value >= 1) {
+                          setTopUpCount(value);
+                          setSelectedPreset(null);
+                          await getAmount(value);
                         }
-                        placeholder={t('请输入充值金额')}
-                        value={topUpCount}
-                        min={minTopUp}
-                        max={999999999}
-                        step={1}
-                        precision={2}
-                        onChange={async (value) => {
-                          if (value && value >= 1) {
-                            setTopUpCount(value);
-                            setSelectedPreset(null);
-                            await getAmount(value);
-                          }
-                        }}
-                        onBlur={(e) => {
-                          const value = parseFloat(e.target.value);
-                          if (!value || value < 1) {
-                            setTopUpCount(1);
-                            getAmount(1);
-                          }
-                        }}
-                        formatter={(value) => (value ? `${value}` : '')}
-                        parser={(value) =>
-                          value ? parseFloat(value.replace(/[^\d.]/g, '')) : 0
+                      }}
+                      onBlur={(e) => {
+                        const value = parseFloat(e.target.value);
+                        if (!value || value < 1) {
+                          setTopUpCount(1);
+                          getAmount(1);
                         }
-                        style={{ width: '100%' }}
-                      />
-                    </Col>
-                  ) : null}
+                      }}
+                      formatter={(value) => (value ? `${value}` : '')}
+                      parser={(value) =>
+                        value ? parseFloat(value.replace(/[^\d.]/g, '')) : 0
+                      }
+                      style={{ width: '100%' }}
+                    />
+                  </Col>
                   {((payMethods &&
                     payMethods.filter((m) => m.type !== 'waffo').length > 0) ||
                     (enableUcoinTopUp &&
                       ucoinCoinPairs &&
                       ucoinCoinPairs.length > 0)) && (
-                    <Col
-                      xs={24}
-                      sm={24}
-                      md={24}
-                      lg={isGemrouterSite ? 24 : 14}
-                      xl={isGemrouterSite ? 24 : 14}
-                    >
-                      <Form.Slot label={t('选择支付方式')}>
-                        <Space wrap>
-                          {payMethods &&
-                            payMethods
-                              .filter((m) => m.type !== 'waffo')
-                              .map((payMethod) => {
+                      <Col xs={24} sm={24} md={24} lg={14} xl={14}>
+                        <Form.Slot label={t('选择支付方式')}>
+                          <Space wrap>
+                            {payMethods &&
+                              payMethods
+                                .filter((m) => m.type !== 'waffo')
+                                .map((payMethod) => {
                                 const minTopupVal =
                                   Number(payMethod.min_topup) || 0;
                                 const maxTopupVal =
@@ -388,13 +367,9 @@ const RechargeCard = ({
                                     enableAntomTopUp,
                                   }) ||
                                   belowMin ||
-                                  aboveMax ||
-                                  (isGemrouterSite && !topUpCount);
+                                  aboveMax;
 
-                                const payLabel = getPayMethodLabel(
-                                  payMethod,
-                                  t,
-                                );
+                                const payLabel = getPayMethodLabel(payMethod, t);
 
                                 const buttonEl = (
                                   <Button
@@ -414,7 +389,8 @@ const RechargeCard = ({
                                   </Button>
                                 );
 
-                                return disabled && (belowMin || aboveMax) ? (
+                                return disabled &&
+                                  (belowMin || aboveMax) ? (
                                   <Tooltip
                                     content={
                                       belowMin
@@ -433,131 +409,127 @@ const RechargeCard = ({
                                   </React.Fragment>
                                 );
                               })}
-                          {enableUcoinTopUp &&
-                            ucoinCoinPairs &&
-                            ucoinCoinPairs.map((pair, index) => {
-                              const pairLabel = getUcoinPairLabel(pair);
-                              return (
-                                <Button
-                                  key={`ucoin-${index}`}
-                                  theme='outline'
-                                  type='tertiary'
-                                  onClick={() => ucoinTopUp(index)}
-                                  loading={
-                                    activePaymentKey === `ucoin:${index}`
-                                  }
-                                  icon={renderUcoinPairIcon(pair)}
-                                  aria-label={pairLabel}
-                                  className={payBtnClass}
-                                >
-                                  {pairLabel}
-                                </Button>
-                              );
-                            })}
-                        </Space>
-                      </Form.Slot>
-                    </Col>
-                  )}
+                            {enableUcoinTopUp &&
+                              ucoinCoinPairs &&
+                              ucoinCoinPairs.map((pair, index) => {
+                                const pairLabel = getUcoinPairLabel(pair);
+                                return (
+                                  <Button
+                                    key={`ucoin-${index}`}
+                                    theme='outline'
+                                    type='tertiary'
+                                    onClick={() => ucoinTopUp(index)}
+                                    loading={
+                                      activePaymentKey === `ucoin:${index}`
+                                    }
+                                    icon={renderUcoinPairIcon(pair)}
+                                    aria-label={pairLabel}
+                                    className={payBtnClass}
+                                  >
+                                    {pairLabel}
+                                  </Button>
+                                );
+                              })}
+                          </Space>
+                        </Form.Slot>
+                      </Col>
+                    )}
                 </Row>
               )}
 
-              {!isGemrouterSite &&
-                (enableOnlineTopUp ||
-                  enableStripeTopUp ||
-                  enableAntomTopUp ||
-                  enableWaffoTopUp ||
-                  enableUcoinTopUp) && (
-                  <Form.Slot
-                    label={
-                      <div className='flex items-center gap-2'>
-                        <span>{t('选择充值额度')}</span>
-                        {(() => {
-                          const { symbol, rate, type } = getCurrencyConfig();
-                          if (type === 'USD') return null;
+              {(enableOnlineTopUp ||
+                enableStripeTopUp ||
+                enableAntomTopUp ||
+                enableWaffoTopUp ||
+                enableUcoinTopUp) && (
+                <Form.Slot
+                  label={
+                    <div className='flex items-center gap-2'>
+                      <span>{t('选择充值额度')}</span>
+                      {(() => {
+                        const { symbol, rate, type } = getCurrencyConfig();
+                        if (type === 'USD') return null;
 
-                          return (
-                            <span
+                        return (
+                          <span
+                            style={{
+                              color: 'var(--semi-color-text-2)',
+                              fontSize: '12px',
+                              fontWeight: 'normal',
+                            }}
+                          >
+                            (1 $ = {rate.toFixed(2)} {symbol})
+                          </span>
+                        );
+                      })()}
+                    </div>
+                  }
+                >
+                  <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2'>
+                    {presetAmounts.map((preset, index) => {
+                      const discount =
+                        preset.discount ||
+                        topupInfo?.discount?.[preset.value] ||
+                        1.0;
+                      const hasDiscount = discount < 1.0;
+                      const displayValue = renderTopUpCount(preset.value);
+
+                      return (
+                        <div
+                          key={index}
+                          className='preset-amount-card'
+                          onClick={() => {
+                            onlineFormApiRef.current?.setValue(
+                              'topUpCount',
+                              preset.value,
+                            );
+                            if (onPresetCardClick) {
+                              onPresetCardClick(preset);
+                            } else {
+                              selectPresetAmount(preset);
+                            }
+                          }}
+                        >
+                          <Card
+                            className='preset-amount-card__inner'
+                            bodyStyle={{ padding: '12px' }}
+                          >
+                          <div style={{ textAlign: 'center' }}>
+                            <Typography.Title
+                              heading={6}
+                              style={{ margin: '0 0 8px 0' }}
+                            >
+                              <Coins size={18} />
+                              {displayValue}
+                              {hasDiscount && (
+                                <Tag style={{ marginLeft: 4 }} color='green'>
+                                  {t('折').includes('off')
+                                    ? (
+                                        (1 - parseFloat(discount)) *
+                                        100
+                                      ).toFixed(1)
+                                    : (discount * 10).toFixed(1)}
+                                  {t('折')}
+                                </Tag>
+                              )}
+                            </Typography.Title>
+                            <div
                               style={{
                                 color: 'var(--semi-color-text-2)',
                                 fontSize: '12px',
-                                fontWeight: 'normal',
+                                margin: '4px 0',
                               }}
                             >
-                              (1 $ = {rate.toFixed(2)} {symbol})
-                            </span>
-                          );
-                        })()}
-                      </div>
-                    }
-                  >
-                    <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2'>
-                      {presetAmounts.map((preset, index) => {
-                        const discount =
-                          preset.discount ||
-                          topupInfo?.discount?.[preset.value] ||
-                          1.0;
-                        const hasDiscount = discount < 1.0;
-                        const displayValue = renderTopUpCount(preset.value);
-
-                        return (
-                          <div
-                            key={index}
-                            className='preset-amount-card'
-                            onClick={() => {
-                              onlineFormApiRef.current?.setValue(
-                                'topUpCount',
-                                preset.value,
-                              );
-                              if (onPresetCardClick) {
-                                onPresetCardClick(preset);
-                              } else {
-                                selectPresetAmount(preset);
-                              }
-                            }}
-                          >
-                            <Card
-                              className='preset-amount-card__inner'
-                              bodyStyle={{ padding: '12px' }}
-                            >
-                              <div style={{ textAlign: 'center' }}>
-                                <Typography.Title
-                                  heading={6}
-                                  style={{ margin: '0 0 8px 0' }}
-                                >
-                                  <Coins size={18} />
-                                  {displayValue}
-                                  {hasDiscount && (
-                                    <Tag
-                                      style={{ marginLeft: 4 }}
-                                      color='green'
-                                    >
-                                      {t('折').includes('off')
-                                        ? (
-                                            (1 - parseFloat(discount)) *
-                                            100
-                                          ).toFixed(1)
-                                        : (discount * 10).toFixed(1)}
-                                      {t('折')}
-                                    </Tag>
-                                  )}
-                                </Typography.Title>
-                                <div
-                                  style={{
-                                    color: 'var(--semi-color-text-2)',
-                                    fontSize: '12px',
-                                    margin: '4px 0',
-                                  }}
-                                >
-                                  {hasDiscount && t('优惠已计入到账额度')}
-                                </div>
-                              </div>
-                            </Card>
+                              {hasDiscount && t('优惠已计入到账额度')}
+                            </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </Form.Slot>
-                )}
+                          </Card>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Form.Slot>
+              )}
 
               {/* Waffo 充值区域 */}
               {enableWaffoTopUp &&
@@ -571,7 +543,6 @@ const RechargeCard = ({
                           theme='outline'
                           type='tertiary'
                           onClick={() => waffoTopUp(index)}
-                          disabled={isGemrouterSite && !topUpCount}
                           loading={activePaymentKey === `waffo:${index}`}
                           icon={
                             method.icon ? (

@@ -33,19 +33,6 @@ import {
 } from '../../helpers';
 import { Modal, Spin, Toast, Button } from '@douyinfe/semi-ui';
 import { useTranslation } from 'react-i18next';
-import { isGemrouterSite } from '../../helpers/publicSite';
-import {
-  createRechargeRequestId,
-  parseRechargeIntent,
-  rechargeSearchParams,
-} from '../../helpers/rechargeIntent';
-import RechargeSelector from '../recharge/RechargeSelector';
-import {
-  calculateRecharge,
-  DEFAULT_RECHARGE_CONFIG,
-  DEFAULT_RECHARGE_SELECTION,
-  formatRechargeMoney,
-} from '../recharge/rechargeRules';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
 import { QRCodeSVG } from 'qrcode.react';
@@ -144,7 +131,6 @@ const TopUp = () => {
   const [open, setOpen] = useState(false);
   const [paymentSelectOpen, setPaymentSelectOpen] = useState(false);
   const [payWay, setPayWay] = useState('');
-  const [waffoPayMethodIndex, setWaffoPayMethodIndex] = useState(null);
   const [amountLoading, setAmountLoading] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
   /** 当前正在发起支付的按钮标识，避免多种支付方式共用 loading */
@@ -187,22 +173,6 @@ const TopUp = () => {
     amount_options: [],
     discount: {},
   });
-  const [rechargeSelection, setRechargeSelection] = useState(() => {
-    if (!isGemrouterSite) return DEFAULT_RECHARGE_SELECTION;
-    return (
-      parseRechargeIntent(new URLSearchParams(window.location.search)) ||
-      DEFAULT_RECHARGE_SELECTION
-    );
-  });
-  const [rechargeConfig, setRechargeConfig] = useState(DEFAULT_RECHARGE_CONFIG);
-  const rechargeCalculation = calculateRecharge(
-    rechargeSelection,
-    rechargeConfig,
-  );
-  const rechargeRequestIdRef = useRef(createRechargeRequestId());
-  const [quoteBonusCents, setQuoteBonusCents] = useState(null);
-  const [quoteCreditCents, setQuoteCreditCents] = useState(null);
-  const [quoteFingerprint, setQuoteFingerprint] = useState('');
   const [realNameVerificationRequired, setRealNameVerificationRequired] =
     useState(false);
   const [realNameVerificationChecked, setRealNameVerificationChecked] =
@@ -332,18 +302,8 @@ const TopUp = () => {
     return 'USD';
   };
 
-  const getMinTopUpForPayment = (payment) => {
-    if (!isGemrouterSite) return minTopUp;
-    const method = payMethods.find((item) => item.type === payment);
-    return Number(method?.min_topup || 0);
-  };
-
   const preTopUp = async (payment, count = topUpCount) => {
     if (!(await ensureRealNameVerifiedForTopUp())) return;
-    if (isGemrouterSite && !rechargeCalculation.valid) {
-      showError(t('请先输入有效的充值金额'));
-      return;
-    }
     if (payment === 'stripe') {
       if (!enableStripeTopUp) {
         showError(t('管理员未开启Stripe充值！'));
@@ -373,9 +333,8 @@ const TopUp = () => {
         await getAmount(count);
       }
 
-      const minimumTopUp = getMinTopUpForPayment(payment);
-      if (count < minimumTopUp) {
-        showError(t('充值数量不能小于') + minimumTopUp);
+      if (count < minTopUp) {
+        showError(t('充值数量不能小于') + minTopUp);
         return;
       }
       if (!isHostedCheckoutPayMethod(payment)) {
@@ -395,17 +354,6 @@ const TopUp = () => {
   };
 
   const onlineTopUp = async () => {
-    if (payWay === 'waffo' && amount === 0) {
-      const quoteResponse = await API.post(
-        '/api/user/waffo/amount',
-        buildRechargeAmountPayload(topUpCount),
-      );
-      if (quoteResponse.data?.message !== 'success') {
-        showError(quoteResponse.data?.data || t('获取金额失败'));
-        return;
-      }
-      applyTopupQuote(quoteResponse.data.data, 'USD');
-    }
     if (payWay === 'stripe') {
       if (amount === 0) {
         await getStripeAmount();
@@ -420,9 +368,8 @@ const TopUp = () => {
       }
     }
 
-    const minimumTopUp = getMinTopUpForPayment(payWay);
-    if (topUpCount < minimumTopUp) {
-      showError(t('充值数量不能小于') + minimumTopUp);
+    if (topUpCount < minTopUp) {
+      showError('充值数量不能小于' + minTopUp);
       return;
     }
     if (!isHostedCheckoutPayMethod(payWay)) {
@@ -435,52 +382,27 @@ const TopUp = () => {
     setConfirmLoading(true);
     try {
       let res;
-      if (payWay === 'waffo') {
-        const payload = buildRechargePaymentPayload('waffo');
-        if (waffoPayMethodIndex != null) {
-          payload.pay_method_index = waffoPayMethodIndex;
-        }
-        res = await API.post('/api/user/waffo/pay', payload);
-      } else if (payWay === 'stripe') {
-        res = await API.post(
-          '/api/user/stripe/pay',
-          buildRechargePaymentPayload('stripe'),
-        );
+      if (payWay === 'stripe') {
+        res = await API.post('/api/user/stripe/pay', {
+          amount: parseFloat(topUpCount),
+          payment_method: 'stripe',
+        });
       } else if (payWay === 'antom') {
-        res = await API.post(
-          '/api/user/antom/pay',
-          buildRechargePaymentPayload('antom'),
-        );
+        res = await API.post('/api/user/antom/pay', {
+          amount: parseFloat(topUpCount),
+          payment_method: 'antom',
+        });
       } else {
-        res = await API.post(
-          '/api/user/pay',
-          buildRechargePaymentPayload(payWay),
-        );
+        res = await API.post('/api/user/pay', {
+          amount: parseFloat(topUpCount),
+          payment_method: payWay,
+        });
       }
 
       if (res !== undefined) {
         const { message, data } = res.data;
-        if (message === 'quote_changed') {
-          applyTopupQuote(
-            data,
-            payWay === 'stripe' || payWay === 'waffo' ? 'USD' : 'CNY',
-          );
-          showInfo(t('充值报价已更新，请核对新明细后再次确认'));
-          return;
-        }
-        if (message === 'duplicate') {
-          showInfo(t('该充值订单已存在，请在账单中查看处理状态'));
-          setOpenHistory(true);
-          return;
-        }
         if (message === 'success') {
-          if (payWay === 'waffo') {
-            if (!data?.payment_url) {
-              showError(t('支付接口未返回收银台地址'));
-              return;
-            }
-            window.open(data.payment_url, '_blank');
-          } else if (isHostedCheckoutPayMethod(payWay)) {
+          if (isHostedCheckoutPayMethod(payWay)) {
             window.open(data.pay_link, '_blank');
           } else {
             // 普通支付表单提交
@@ -586,36 +508,18 @@ const TopUp = () => {
 
   const waffoTopUp = async (payMethodIndex) => {
     if (!(await ensureRealNameVerifiedForTopUp())) return;
-    if (isGemrouterSite && !rechargeCalculation.valid) {
-      showError(t('请先输入有效的充值金额'));
-      return;
-    }
-    const waffoKey =
-      payMethodIndex != null ? `waffo:${payMethodIndex}` : 'waffo';
-    setActivePaymentKey(waffoKey);
-    setPaymentLoading(true);
     try {
       if (topUpCount < waffoMinTopUp) {
         showError(t('充值数量不能小于') + waffoMinTopUp);
         return;
       }
-      if (isGemrouterSite) {
-        const res = await API.post(
-          '/api/user/waffo/amount',
-          buildRechargeAmountPayload(topUpCount),
-        );
-        const { message, data } = res.data;
-        if (message !== 'success') {
-          showError(data || t('获取金额失败'));
-          return;
-        }
-        applyTopupQuote(data, 'USD');
-        setWaffoPayMethodIndex(payMethodIndex);
-        setPayWay('waffo');
-        setOpen(true);
-        return;
-      }
-      const requestBody = { amount: parseFloat(topUpCount) };
+      const waffoKey =
+        payMethodIndex != null ? `waffo:${payMethodIndex}` : 'waffo';
+      setActivePaymentKey(waffoKey);
+      setPaymentLoading(true);
+      const requestBody = {
+        amount: parseFloat(topUpCount),
+      };
       if (payMethodIndex != null) {
         requestBody.pay_method_index = payMethodIndex;
       }
@@ -866,23 +770,7 @@ const TopUp = () => {
           setUcoinCoinPairs(data.ubcoin_coin_pairs || []);
           setUcoinMinTopUp(data.ubcoin_min_topup || 1);
           setMinTopUp(minTopUpValue);
-          let nextRechargeCount = minTopUpValue;
-          if (isGemrouterSite) {
-            const nextConfig = {
-              ...DEFAULT_RECHARGE_CONFIG,
-              ...(data.recharge_config || {}),
-              paymentMethods: payMethods,
-            };
-            setRechargeConfig(nextConfig);
-            const initialCalculation = calculateRecharge(
-              rechargeSelection,
-              nextConfig,
-            );
-            nextRechargeCount = initialCalculation.valid
-              ? initialCalculation.amountCents / 100
-              : 0;
-          }
-          setTopUpCount(nextRechargeCount);
+          setTopUpCount(minTopUpValue);
 
           // 设置 Creem 产品
           try {
@@ -898,9 +786,7 @@ const TopUp = () => {
           }
 
           // 初始化显示实付金额
-          if (!isGemrouterSite || nextRechargeCount > 0) {
-            getAmount(nextRechargeCount);
-          }
+          getAmount(minTopUpValue);
         } catch (e) {
           setPayMethods([]);
         }
@@ -1013,17 +899,6 @@ const TopUp = () => {
       setInputCurrency(data.input_currency || resolveRechargeInputCurrency());
       setQuoteQuotaToAdd(Number(data.quota_to_add || 0));
       setQuoteChargedUsd(Number(data.charged_usd || 0));
-      setQuoteBonusCents(
-        Number.isFinite(Number(data.bonus_cents))
-          ? Number(data.bonus_cents)
-          : null,
-      );
-      setQuoteCreditCents(
-        Number.isFinite(Number(data.credit_cents))
-          ? Number(data.credit_cents)
-          : null,
-      );
-      setQuoteFingerprint(data.quote_fingerprint || '');
       return;
     }
     const nextAmount = Number(data);
@@ -1032,9 +907,6 @@ const TopUp = () => {
     setInputCurrency(resolveRechargeInputCurrency());
     setQuoteQuotaToAdd(0);
     setQuoteChargedUsd(0);
-    setQuoteBonusCents(null);
-    setQuoteCreditCents(null);
-    setQuoteFingerprint('');
   };
 
   const renderAmount = () => {
@@ -1056,37 +928,15 @@ const TopUp = () => {
     return '';
   };
 
-  const buildRechargeAmountPayload = (value) => ({
-    amount: parseFloat(value),
-    ...(isGemrouterSite
-      ? {
-          plan_id: rechargeSelection.planId,
-          amount_cents: Math.round(Number(value) * 100),
-        }
-      : {}),
-  });
-
-  const buildRechargePaymentPayload = (paymentMethod) => ({
-    ...buildRechargeAmountPayload(topUpCount),
-    payment_method: paymentMethod,
-    ...(isGemrouterSite
-      ? {
-          client_request_id: rechargeRequestIdRef.current,
-          expected_quote_fingerprint: quoteFingerprint,
-        }
-      : {}),
-  });
-
   const getAmount = async (value) => {
     if (value === undefined) {
       value = topUpCount;
     }
     setAmountLoading(true);
     try {
-      const res = await API.post(
-        '/api/user/amount',
-        buildRechargeAmountPayload(value),
-      );
+      const res = await API.post('/api/user/amount', {
+        amount: parseFloat(value),
+      });
       if (res !== undefined) {
         const { message, data } = res.data;
         if (message === 'success') {
@@ -1112,10 +962,9 @@ const TopUp = () => {
     }
     setAmountLoading(true);
     try {
-      const res = await API.post(
-        '/api/user/stripe/amount',
-        buildRechargeAmountPayload(value),
-      );
+      const res = await API.post('/api/user/stripe/amount', {
+        amount: parseFloat(value),
+      });
       if (res !== undefined) {
         const { message, data } = res.data;
         if (message === 'success') {
@@ -1142,10 +991,9 @@ const TopUp = () => {
     }
     setAmountLoading(true);
     try {
-      const res = await API.post(
-        '/api/user/antom/amount',
-        buildRechargeAmountPayload(value),
-      );
+      const res = await API.post('/api/user/antom/amount', {
+        amount: parseFloat(value),
+      });
       if (res !== undefined) {
         const { message, data } = res.data;
         if (message === 'success') {
@@ -1164,26 +1012,6 @@ const TopUp = () => {
     } finally {
       setAmountLoading(false);
     }
-  };
-
-  const handleRechargeSelectionChange = (nextSelection) => {
-    const nextCalculation = calculateRecharge(nextSelection, rechargeConfig);
-    setRechargeSelection(nextSelection);
-    setTopUpCount(
-      nextCalculation.valid ? nextCalculation.amountCents / 100 : 0,
-    );
-    setSelectedPreset(null);
-    setAmount(0);
-    setQuoteQuotaToAdd(0);
-    setQuoteChargedUsd(0);
-    setQuoteBonusCents(null);
-    setQuoteCreditCents(null);
-    setQuoteFingerprint('');
-    rechargeRequestIdRef.current = createRechargeRequestId();
-    setSearchParams(
-      rechargeSearchParams(nextSelection, nextCalculation, searchParams),
-      { replace: true },
-    );
   };
 
   const handleCancel = () => {
@@ -1390,20 +1218,6 @@ const TopUp = () => {
         amountNumber={amount}
         discountRate={1.0}
         creditDisplay={renderQuoteCreditAmount()}
-        bonusDisplay={
-          isGemrouterSite && rechargeCalculation.valid
-            ? `+${formatRechargeMoney(
-                quoteBonusCents ?? rechargeCalculation.bonusCents,
-              )}`
-            : ''
-        }
-        totalCreditDisplay={
-          isGemrouterSite && rechargeCalculation.valid
-            ? formatRechargeMoney(
-                quoteCreditCents ?? rechargeCalculation.creditCents,
-              )
-            : ''
-        }
         rechargeDisplayCurrency={payCurrency}
       />
 
@@ -1424,17 +1238,11 @@ const TopUp = () => {
         bodyStyle={{ padding: 0, height: '70vh', position: 'relative' }}
       >
         {refundIframeLoading && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'var(--semi-color-bg-0)',
-              zIndex: 1,
-            }}
-          >
+          <div style={{
+            position: 'absolute', inset: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: 'var(--semi-color-bg-0)', zIndex: 1,
+          }}>
             <Spin size='large' />
           </div>
         )}
@@ -1561,9 +1369,6 @@ const TopUp = () => {
           renderQuota={renderQuota}
           statusLoading={statusLoading}
           topupInfo={topupInfo}
-          rechargeSelection={rechargeSelection}
-          rechargeConfig={rechargeConfig}
-          onRechargeSelectionChange={handleRechargeSelectionChange}
           onOpenHistory={handleOpenHistory}
           onOpenRefund={handleRefund}
           subscriptionLoading={subscriptionLoading}

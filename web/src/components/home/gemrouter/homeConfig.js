@@ -11,68 +11,20 @@ export const COST_SCENARIOS = {
 };
 
 export const BUDGET_LEVELS = {
-  light: { index: 0, tokens: 20, label: 'Light' },
-  standard: { index: 1, tokens: 100, label: 'Standard' },
-  heavy: { index: 2, tokens: 400, label: 'Heavy' },
+  light: { tokens: 20, topup: 60, label: 'Light' },
+  standard: { tokens: 100, topup: 300, label: 'Standard' },
+  heavy: { tokens: 400, topup: 1200, label: 'Heavy' },
 };
 
 export const BUDGET_CASES = {
-  support: {
-    name: 'Customer support',
-    amounts: [8.3, 41.7, 166.7],
-    ratio: '4:1',
-    detail: 'About 1,500 tokens per request',
-    detailZh: '每次请求约使用 1,500 个 Token',
-  },
-  content: {
-    name: 'Content generation',
-    amounts: [8.3, 41.7, 166.7],
-    ratio: '1:3',
-    detail: 'Short prompts with longer generated content',
-    detailZh: '提示通常较短，AI 生成的文章或文案较长',
-  },
-  coding: {
-    name: 'Coding assistant',
-    amounts: [16.7, 83.3, 333.3],
-    ratio: '2:1',
-    detail: 'Reads existing code and may return longer code',
-    detailZh: 'AI 需要阅读已有代码，也可能返回较长的代码',
-  },
-  long: {
-    name: 'Long document analysis',
-    amounts: [16.7, 83.3, 333.3],
-    ratio: '8:1',
-    detail: 'Long document input with a shorter summary',
-    detailZh: '输入长文档，通常返回较短的摘要',
-  },
-  batch: {
-    name: 'Batch labeling',
-    amounts: [8.3, 41.7, 166.7],
-    ratio: '20:1',
-    detail: 'Large batches of content with short labels',
-    detailZh: '一次处理大量内容，但每条返回的标签很短',
-  },
-  agents: {
-    name: 'AI agents',
-    amounts: [16.7, 83.3, 333.3],
-    ratio: '2:1',
-    detail: 'Multiple reasoning rounds and tool calls per task',
-    detailZh: '完成一项任务可能需要多轮思考，并调用其他工具',
-  },
-  multi: {
-    name: 'Multimodal analysis',
-    amounts: [16.7, 83.3, 333.3],
-    ratio: '—',
-    detail: 'Images, audio and video have separate billing units',
-    detailZh: '图片、音频、视频有各自的计费方式，不能只看文字用量',
-  },
-  search: {
-    name: 'Real-time search',
-    amounts: [8.3, 41.7, 166.7],
-    ratio: '4:1',
-    detail: 'Excludes third-party search service fees',
-    detailZh: '这里估算提问和回答的费用，不含第三方搜索服务费',
-  },
+  support: { name: 'Customer support', tokens: '1.5K', ratio: '4:1' },
+  content: { name: 'Content generation', tokens: '2.2K', ratio: '3:1' },
+  coding: { name: 'Coding assistant', tokens: '6.0K', ratio: '5:1' },
+  long: { name: 'Long document analysis', tokens: '24K', ratio: '9:1' },
+  batch: { name: 'Batch labeling', tokens: '0.8K', ratio: '6:1' },
+  agents: { name: 'AI agents', tokens: '4.5K', ratio: '4:1' },
+  multi: { name: 'Multimodal analysis', tokens: '3.4K', ratio: '2:1' },
+  search: { name: 'Real-time search', tokens: '1.1K', ratio: '7:1' },
 };
 
 export const MODEL_GROUPS = {

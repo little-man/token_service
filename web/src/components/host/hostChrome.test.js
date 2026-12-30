@@ -25,32 +25,21 @@ describe('Gemrouter shared chrome ownership', () => {
 
     expect((layout.match(/<HostChrome\b/g) || []).length).toBe(1);
     expect(layout).toContain('<HostChrome standalone={isStandaloneShell} />');
-    expect(
-      layout.indexOf('<HostChrome standalone={isStandaloneShell} />'),
-    ).toBeLessThan(
-      layout.indexOf(
-        '<App />',
-        layout.indexOf('<HostChrome standalone={isStandaloneShell} />'),
-      ),
+    expect(layout.indexOf('<HostChrome standalone={isStandaloneShell} />')).toBeLessThan(
+      layout.indexOf('<App />', layout.indexOf('<HostChrome standalone={isStandaloneShell} />')),
     );
     expect(chrome).toContain("data-gr-host-chrome=''");
-    expect(chrome).toContain(
-      "root?.addEventListener('click', onLinkClick, true)",
-    );
+    expect(chrome).toContain("root?.addEventListener('click', onLinkClick, true)");
     expect(host).not.toContain('HEADER_HTML');
     expect(host).not.toContain('OVERLAYS_HTML');
-    expect(host).not.toContain(
-      "document.addEventListener('click', onLinkClick",
-    );
+    expect(host).not.toContain("document.addEventListener('click', onLinkClick");
     expect(home).not.toContain('HostChrome');
 
     const standalone = chrome.slice(
       chrome.indexOf('export function GemrouterStandaloneShell'),
       chrome.indexOf('export default function HostChrome'),
     );
-    const shared = chrome.slice(
-      chrome.indexOf('export default function HostChrome'),
-    );
+    const shared = chrome.slice(chrome.indexOf('export default function HostChrome'));
     expect(standalone).not.toContain('<HostChrome');
     expect(standalone).toContain('ensureHostScripts()');
     expect(shared).not.toContain('ensureHostScripts()');
@@ -78,7 +67,7 @@ describe('Gemrouter shared chrome ownership', () => {
     const chrome = readSource('./HostChrome.jsx');
 
     for (let iteration = 0; iteration < 20; iteration += 1) {
-      for (const path of ['/contact', '/trial']) {
+      for (const path of ['/', '/contact', '/trial']) {
         expect(isGemrouterPrototypePath(path)).toBe(true);
         expect(isGemrouterShellPath(path)).toBe(true);
         expect(isGemrouterStandalonePath(path)).toBe(false);
@@ -99,9 +88,7 @@ describe('Gemrouter iframe navigation ownership', () => {
 
     expect(runtime).toContain("'grHost'");
     expect(runtime).toContain('LEGACY_LANGUAGE_SCRIPTS.has(script.id)');
-    expect(
-      (frames.match(/window\.GR_goPath\(data\.grGo\)/g) || []).length,
-    ).toBe(1);
+    expect((frames.match(/window\.GR_goPath\(data\.grGo\)/g) || []).length).toBe(1);
     expect((host.match(/initHostFrames\(\{/g) || []).length).toBe(1);
   });
 
@@ -109,19 +96,11 @@ describe('Gemrouter iframe navigation ownership', () => {
     const host = readSource('./GemrouterHostApp.jsx');
     const frames = readSource('./hostFrames.js');
 
-    for (const id of [
-      'integration',
-      'routing',
-      'ecosystem',
-      'cost',
-      'compliance',
-    ]) {
+    for (const id of ['integration', 'routing', 'ecosystem', 'cost', 'compliance']) {
       expect(parseHomeAnchor(`#${id}`)).toBe(id);
       expect(frames).toContain(`'${id}'`);
     }
-    expect(host).toContain(
-      "path === '/contact' && locationRef.current.pathname === '/'",
-    );
+    expect(host).toContain("path === '/contact' && locationRef.current.pathname === '/'");
     expect(host).toContain("navigateHomeAnchor('integration')");
     expect(host).toContain('onHomeAnchor: navigateHomeAnchor');
     expect(host).toContain("behavior = 'smooth'");

@@ -11,6 +11,7 @@
 import { useContext, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useSetTheme } from '../../context/Theme';
 import { ensureHostScripts, stopHostScripts } from './hostRuntime';
 import { initHostFeatures, stopHostFeatures } from './hostFeatures';
 import {
@@ -31,7 +32,16 @@ import {
 } from '../../helpers/gemrouterRoutes';
 
 export function useHostSync() {
+  const setTheme = useSetTheme();
   const { i18n } = useTranslation();
+  useEffect(() => {
+    const onSkin = (event) => {
+      const skin = event.detail?.skin;
+      if (skin === 'light' || skin === 'dark') setTheme(skin);
+    };
+    window.addEventListener('gr:skin', onSkin);
+    return () => window.removeEventListener('gr:skin', onSkin);
+  }, [setTheme]);
   useEffect(() => installHostLanguageSync(i18n), [i18n]);
 }
 
@@ -110,31 +120,15 @@ export default function HostChrome({ standalone = false }) {
     const unmountLanguage = mountHostLanguage(root);
     setHostLanguage(getHostLanguage());
     const onLinkClick = (event) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = event.target.closest?.('a[href]');
-      if (
-        !anchor ||
-        anchor.target === '_blank' ||
-        anchor.hasAttribute('download')
-      )
-        return;
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
       const href = anchor.getAttribute('href') || '';
       const legacy = parseLegacyPrototypeHash(window.location.pathname, href);
       let target = legacy?.path;
       if (!target && href && !href.startsWith('#')) {
         const url = new URL(anchor.href, window.location.origin);
-        if (
-          url.origin === window.location.origin &&
-          parsePrototypePath(url.pathname)
-        ) {
+        if (url.origin === window.location.origin && parsePrototypePath(url.pathname)) {
           target = `${url.pathname}${url.search}${url.hash}`;
         }
       }

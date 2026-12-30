@@ -43,10 +43,7 @@ import {
   supportedLanguages,
 } from '../../../i18n/language';
 import { USER_ROLES } from '../../../constants/user.constants';
-import {
-  getModelMarketPath,
-  isGemrouterSite,
-} from '../../../helpers/publicSite';
+import { getModelMarketPath } from '../../../helpers/publicSite';
 
 const ChangelogSideSheet = lazy(() => import('./ChangelogSideSheet'));
 
@@ -196,43 +193,39 @@ const CompactActionMenu = ({
               <Dropdown.Divider
                 className={isRootUser ? 'xl:!hidden' : undefined}
               />
-              {!isGemrouterSite ? (
-                <>
-                  <div className='px-3 pb-1 pt-1.5 text-xs font-medium text-semi-color-text-2 dark:text-gray-400'>
-                    {t('选择主题')}
-                  </div>
-                  {themeOptions.map((option) => {
-                    const Icon = option.icon;
-                    const selected = theme === option.key;
+              <div className='px-3 pb-1 pt-1.5 text-xs font-medium text-semi-color-text-2 dark:text-gray-400'>
+                {t('选择主题')}
+              </div>
+              {themeOptions.map((option) => {
+                const Icon = option.icon;
+                const selected = theme === option.key;
 
-                    return (
-                      <Dropdown.Item
-                        key={option.key}
-                        icon={<Icon size={17} />}
-                        onClick={() =>
-                          closeMenuAction(() => onThemeToggle(option.key))
-                        }
-                        className={`${compactMenuItemClass} ${
-                          selected
-                            ? '!bg-semi-color-primary-light-default !font-semibold'
-                            : ''
-                        }`}
-                      >
-                        <span className='flex min-w-[156px] items-center justify-between gap-3'>
-                          <span>{t(option.label)}</span>
-                          {selected ? (
-                            <Check
-                              size={15}
-                              className='text-semi-color-primary'
-                              aria-hidden='true'
-                            />
-                          ) : null}
-                        </span>
-                      </Dropdown.Item>
-                    );
-                  })}
-                </>
-              ) : null}
+                return (
+                  <Dropdown.Item
+                    key={option.key}
+                    icon={<Icon size={17} />}
+                    onClick={() =>
+                      closeMenuAction(() => onThemeToggle(option.key))
+                    }
+                    className={`${compactMenuItemClass} ${
+                      selected
+                        ? '!bg-semi-color-primary-light-default !font-semibold'
+                        : ''
+                    }`}
+                  >
+                    <span className='flex min-w-[156px] items-center justify-between gap-3'>
+                      <span>{t(option.label)}</span>
+                      {selected ? (
+                        <Check
+                          size={15}
+                          className='text-semi-color-primary'
+                          aria-hidden='true'
+                        />
+                      ) : null}
+                    </span>
+                  </Dropdown.Item>
+                );
+              })}
 
               {changelogEnabled ? (
                 <>
@@ -321,11 +314,9 @@ const ActionButtons = ({
           />
         </div>
 
-        {!isGemrouterSite ? (
-          <div className='hidden min-[1600px]:block'>
-            <ThemeToggle theme={theme} onThemeToggle={onThemeToggle} t={t} />
-          </div>
-        ) : null}
+        <div className='hidden min-[1600px]:block'>
+          <ThemeToggle theme={theme} onThemeToggle={onThemeToggle} t={t} />
+        </div>
 
         <div className='hidden xl:block'>
           <LanguageSelector

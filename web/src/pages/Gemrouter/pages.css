@@ -1404,6 +1404,17 @@
   }
 }
 
+.gr-page .gr-recharge-pricing-main {
+  padding-top: 12px;
+  padding-bottom: 72px;
+}
+
+.gr-page .gr-recharge-pricing-main .gr-plan-note__currency {
+  margin-top: 18px;
+  color: var(--gr-text-muted, #94a3b8);
+  line-height: 1.7;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gr-page *,
   .gr-page *::before,

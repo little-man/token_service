@@ -15,7 +15,6 @@ export const CONSOLE_SUB_BY_PATH = {
   '/console/task': 'task',
   '/console/playground': 'playground',
   '/console/video': 'video',
-  '/console/topup': 'topup',
   '/console/invoice': 'invoice',
   '/console/personal': 'personal',
   '/console/setting': 'personal',
@@ -50,8 +49,7 @@ export function getConsoleExperience(contextUser) {
   const user = readConsoleUser(contextUser);
   const signedIn = Boolean(user);
   const role = Number(user?.role);
-  const roleKnown =
-    user != null && user.role != null && Number.isFinite(role);
+  const roleKnown = user != null && user.role != null && Number.isFinite(role);
   return {
     signedIn,
     roleKnown,

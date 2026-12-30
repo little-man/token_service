@@ -22,7 +22,6 @@ import {
 import { useHeaderBar } from '../../../hooks/common/useHeaderBar';
 import { GEMROUTER_EVENTS, trackEvent } from '../../../helpers/tracking';
 import LanguageSelector from '../headerbar/LanguageSelector';
-import ThemeToggle from '../headerbar/ThemeToggle';
 import './public-layout.css';
 
 const noop = () => {};
@@ -95,9 +94,7 @@ const PublicHeader = ({ onMobileMenuToggle = noop, drawerOpen = false }) => {
     systemName,
     logo,
     docsNav,
-    theme,
     handleLanguageChange,
-    handleThemeToggle,
     t,
   } = useHeaderBar({
     onMobileMenuToggle,
@@ -112,14 +109,6 @@ const PublicHeader = ({ onMobileMenuToggle = noop, drawerOpen = false }) => {
   const closeDrawer = useCallback(() => {
     if (drawerOpen) onMobileMenuToggle();
   }, [drawerOpen, onMobileMenuToggle]);
-
-  const handlePublicThemeToggle = useCallback(
-    (nextTheme) => {
-      trackEvent(GEMROUTER_EVENTS.THEME_TOGGLE, { theme: nextTheme });
-      handleThemeToggle(nextTheme);
-    },
-    [handleThemeToggle],
-  );
 
   const handlePublicLanguageChange = useCallback(
     (language) => {
@@ -139,9 +128,9 @@ const PublicHeader = ({ onMobileMenuToggle = noop, drawerOpen = false }) => {
         href: docsNav.href,
         openInNewTab: docsNav.openInNewTab,
       },
-      { key: 'contact', label: t('联系我们'), to: '/contact' },
       { key: 'console', label: t('控制台'), to: '/console' },
       { key: 'pricing', label: t('定价'), to: '/pricing' },
+      { key: 'contact', label: t('联系我们'), to: '/contact' },
     ],
     [docsNav, t],
   );
@@ -301,11 +290,6 @@ const PublicHeader = ({ onMobileMenuToggle = noop, drawerOpen = false }) => {
 
           <div className='gr-public-header__actions'>
             <div className='gr-public-header__preferences'>
-              <ThemeToggle
-                theme={theme}
-                onThemeToggle={handlePublicThemeToggle}
-                t={t}
-              />
               <LanguageSelector
                 currentLang={currentLang}
                 onLanguageChange={handlePublicLanguageChange}
@@ -370,14 +354,6 @@ const PublicHeader = ({ onMobileMenuToggle = noop, drawerOpen = false }) => {
           </nav>
 
           <div className='gr-public-drawer__preferences'>
-            <div className='gr-public-drawer__preference'>
-              <span>{t('主题')}</span>
-              <ThemeToggle
-                theme={theme}
-                onThemeToggle={handlePublicThemeToggle}
-                t={t}
-              />
-            </div>
             <div className='gr-public-drawer__preference'>
               <span>{t('语言')}</span>
               <LanguageSelector

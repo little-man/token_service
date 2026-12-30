@@ -6,13 +6,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import DOMPurify from 'dompurify';
-import { useActualTheme, useSetTheme } from '../../../context/Theme';
 import { copy } from '../../../helpers/utils';
 import { trackEvent } from '../../../helpers/tracking';
-import {
-  createCodeExamples,
-  getApiBaseURL,
-} from '../landing/code-examples';
+import { createCodeExamples, getApiBaseURL } from '../landing/code-examples';
 import {
   BUDGET_CASES,
   BUDGET_LEVELS,
@@ -29,6 +25,17 @@ import {
 } from './prototypeLocale';
 
 const money = (value) => `$${Math.round(value).toLocaleString('en-US')}`;
+const HOME_ANCHOR_TARGETS = {
+  top: 'home-hero',
+  quick: 'home-quick-start',
+  routing: 'home-routing',
+  cost: 'home-cost',
+  compliance: 'home-compatibility',
+  budget: 'home-budget',
+  ecosystem: 'home-ecosystem',
+  plans: 'home-plans',
+  integration: 'home-steps',
+};
 const escapeHTML = (value) =>
   value.replace(
     /[&<>"']/g,
@@ -44,16 +51,17 @@ const escapeHTML = (value) =>
 const highlight = (code) =>
   escapeHTML(code)
     .replace(/^(\s*(?:#|\/\/).*)$/gm, '<span class="c">$1</span>')
-    .replace(
-      /(&quot;.*?&quot;|&#039;.*?&#039;)/g,
-      '<span class="s">$1</span>',
-    );
+    .replace(/(&quot;.*?&quot;|&#039;.*?&#039;)/g, '<span class="s">$1</span>');
 
-export default function useHomeInteractions(rootRef, { serverAddress, language, i18n }) {
+export default function useHomeInteractions(
+  rootRef,
+  { serverAddress, language, i18n },
+) {
   const navigate = useNavigate();
   const location = useLocation();
-  const setTheme = useSetTheme();
-  const actualTheme = useActualTheme();
+  const locationRef = useRef(location);
+  locationRef.current = location;
+  const actualTheme = 'dark';
   const live = useRef({});
   const refreshCode = useRef(null);
   const baseURL = getApiBaseURL(serverAddress, window.location.origin);
@@ -78,6 +86,27 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
       else link.removeAttribute('aria-current');
     });
   }, [location.pathname, rootRef]);
+
+  useEffect(() => {
+    if (location.pathname !== '/') return undefined;
+    let anchor = '';
+    try {
+      anchor = decodeURIComponent(location.hash.replace(/^#/, ''));
+    } catch {
+      return undefined;
+    }
+    const targetId = HOME_ANCHOR_TARGETS[anchor];
+    if (!targetId) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      rootRef.current?.querySelector(`#${targetId}`)?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto'
+          : 'smooth',
+        block: 'start',
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.pathname, location.hash, rootRef]);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -105,13 +134,21 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
     };
     const localize = (text) =>
       localizeHomeText(text, live.current.language, live.current.i18n);
-    const animateNumber = (element, target, formatter = money, immediate = false) => {
+    const animateNumber = (
+      element,
+      target,
+      formatter = money,
+      immediate = false,
+    ) => {
       if (!element) return;
       const previousFrame = numberAnimations.get(element);
       if (previousFrame) cancelAnimationFrame(previousFrame);
       const parsed = Number(element.textContent.replace(/[^0-9.-]/g, ''));
       const start = Number.isFinite(parsed) ? parsed : target;
-      if (immediate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (
+        immediate ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
         element.textContent = formatter(target);
         return;
       }
@@ -212,41 +249,56 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
     };
     getAll('[data-qs]').forEach((button) => {
       button.setAttribute('role', 'tab');
-      button.setAttribute('aria-selected', String(button.classList.contains('on')));
+      button.setAttribute(
+        'aria-selected',
+        String(button.classList.contains('on')),
+      );
     });
 
     const updateCost = (scenario, immediate = false) => {
       const data = COST_SCENARIOS[scenario] || COST_SCENARIOS.support;
       getAll('[data-cc]').forEach((button) => {
-        button.classList.toggle('on', button.getAttribute('data-cc') === scenario);
+        button.classList.toggle(
+          'on',
+          button.getAttribute('data-cc') === scenario,
+        );
       });
       animateNumber(get('#fixedP'), data.fixed, money, immediate);
       animateNumber(get('#routeP'), data.route, money, immediate);
       const bar = get('#bar2');
-      if (bar) bar.style.width = `${Math.max(2, (data.route / data.fixed) * 100)}%`;
+      if (bar)
+        bar.style.width = `${Math.max(2, (data.route / data.fixed) * 100)}%`;
     };
 
     const segments = get('#seg');
     if (segments && !segments.children.length) {
       segments.innerHTML = '<i></i>'.repeat(40);
     }
+    const budgetMoney = (value) => `$${value.toFixed(1)}`;
+    const budgetTitleMoney = (value) =>
+      `$${Math.round(value).toLocaleString('en-US')}`;
     const updateBudget = (immediate = false) => {
       const level = BUDGET_LEVELS[selectedLevel];
       const useCase = BUDGET_CASES[selectedCase];
-      const cost = Math.round(level.tokens * 2.5);
-      const credit = Math.round(level.topup * 1.05);
-      const savings = Math.round(cost * 0.28);
-      const remaining = Math.max(0, credit - cost);
-      animateNumber(get('#tuAmt'), level.topup, money, immediate);
-      animateNumber(get('#btnAmt'), level.topup, money, immediate);
-      animateNumber(get('#credit'), credit, money, immediate);
-      animateNumber(get('#mCost'), cost, money, immediate);
-      animateNumber(get('#mSave'), savings, money, immediate);
-      animateNumber(get('#remain'), remaining, money, immediate);
+      const amount = useCase.amounts[level.index];
+      const credit = amount * 1.05;
+      const estimated = amount * 0.833;
+      const remaining = amount - estimated;
+      animateNumber(get('#tuAmt'), amount, budgetTitleMoney, immediate);
+      animateNumber(get('#credit'), credit, budgetMoney, immediate);
+      animateNumber(get('#mCost'), estimated, budgetMoney, immediate);
+      animateNumber(get('#remain'), remaining, budgetMoney, immediate);
+      setHomeText(
+        get('#budgetStart'),
+        `Get started with ${budgetMoney(amount)} ↗`,
+        live.current.language,
+        live.current.i18n,
+        `${budgetMoney(amount)} 即可开始 ↗`,
+      );
       const tokens = get('#mTokens');
       if (tokens) tokens.textContent = `${level.tokens}M`;
       const summary = `${useCase.name} · ${level.label} usage`;
-      const chineseSummary = `${localize(useCase.name)} · ${localize(level.label)}用量`;
+      const chineseSummary = `${localize(useCase.name)} · ${localize(level.label)}使用`;
       setHomeText(
         get('#tuSub'),
         summary,
@@ -254,8 +306,8 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
         live.current.i18n,
         chineseSummary,
       );
-      const detail = `About ${useCase.tokens} tokens per request · Input/output ratio ≈ ${useCase.ratio}`;
-      const chineseDetail = `每请求约 ${useCase.tokens} Token · 输入输出比 ≈ ${useCase.ratio}`;
+      const detail = `${useCase.detail} · Input/output ratio ≈ ${useCase.ratio}`;
+      const chineseDetail = `${useCase.detailZh} · 输入输出比 ≈ ${useCase.ratio}`;
       setHomeText(
         get('#tuSub2'),
         detail,
@@ -264,7 +316,8 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
         chineseDetail,
       );
       const count = Math.round(
-        segments?.children.length * Math.min(1, credit ? cost / credit : 0),
+        segments?.children.length *
+          Math.min(1, amount ? estimated / amount : 0),
       );
       [...(segments?.children || [])].forEach((segment, index) => {
         segment.classList.toggle('on', index < count);
@@ -272,7 +325,7 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
       trackEvent('budget_change', {
         use_case: selectedCase,
         level: selectedLevel,
-        amount: level.topup,
+        amount,
       });
     };
     updateBudget(true);
@@ -287,7 +340,9 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
       );
     }
 
-    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const motionPreference = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    );
     const syncMotionPreference = () => {
       getAll('svg').forEach((svg) => {
         if (motionPreference.matches) svg.pauseAnimations?.();
@@ -334,12 +389,6 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
         return;
       }
       if (!target.closest('#lang')) languageMenu?.classList.remove('on');
-      if (target.closest('#skinT')) {
-        const next = live.current.actualTheme === 'dark' ? 'light' : 'dark';
-        setTheme(next);
-        trackEvent('skin_toggle', { to: next });
-        return;
-      }
       if (target.closest('.gr-mobile-nav')) {
         const header = get('#hd');
         const open = header?.classList.toggle('gr-menu-open');
@@ -350,12 +399,23 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
       }
       const anchor = target.closest('[data-anchor]');
       if (anchor) {
+        const name = anchor.getAttribute('data-anchor');
+        const targetId = HOME_ANCHOR_TARGETS[name];
+        if (!targetId) return;
         event.preventDefault();
-        get(`.s-${anchor.getAttribute('data-anchor')}`)?.scrollIntoView({
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 'auto'
-            : 'smooth',
-        });
+        const hash = `#${name}`;
+        const currentLocation = locationRef.current;
+        if (currentLocation.pathname === '/' && currentLocation.hash === hash) {
+          get(`#${targetId}`)?.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+              .matches
+              ? 'auto'
+              : 'smooth',
+            block: 'start',
+          });
+        } else {
+          navigate({ pathname: '/', search: currentLocation.search, hash });
+        }
         return;
       }
       const codeButton = target.closest('[data-code], [data-sdk]');
@@ -374,7 +434,8 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
       }
       const copyButton = target.closest('[data-copy]');
       if (copyButton) {
-        const value = get(copyButton.getAttribute('data-copy'))?.textContent || '';
+        const value =
+          get(copyButton.getAttribute('data-copy'))?.textContent || '';
         copyValue(copyButton, value, copyButton.getAttribute('data-copy'));
         return;
       }
@@ -448,7 +509,8 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
         document.body.style.overflow = '';
         return;
       }
-      if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+      if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key))
+        return;
       const current = event.target.closest(
         '[data-qs], [data-code], [data-sdk], [data-cc], [data-uc], [data-lv]',
       );
@@ -464,11 +526,19 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
               : current.hasAttribute('data-uc')
                 ? '[data-uc]'
                 : '[data-lv]';
-      const items = getAll(selector).filter((item) => item.offsetParent !== null);
+      const items = getAll(selector).filter(
+        (item) => item.offsetParent !== null,
+      );
       const index = items.indexOf(current);
-      let next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : index;
+      let next =
+        event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? items.length - 1
+            : index;
       if (event.key === 'ArrowRight') next = (index + 1) % items.length;
-      if (event.key === 'ArrowLeft') next = (index - 1 + items.length) % items.length;
+      if (event.key === 'ArrowLeft')
+        next = (index - 1 + items.length) % items.length;
       event.preventDefault();
       items[next]?.focus();
       items[next]?.click();
@@ -487,13 +557,21 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
       document.body.style.overflow = '';
       refreshCode.current = null;
     };
-  }, [navigate, rootRef, setTheme]);
+  }, [navigate, rootRef]);
 
   useLayoutEffect(() => {
     applyHomeLanguage(rootRef.current, language, i18n);
     const root = rootRef.current;
-    const caseName = BUDGET_CASES[root?.querySelector('[data-uc].on')?.getAttribute('data-uc') || 'support'];
-    const levelName = BUDGET_LEVELS[root?.querySelector('[data-lv].on')?.getAttribute('data-lv') || 'standard'];
+    const caseName =
+      BUDGET_CASES[
+        root?.querySelector('[data-uc].on')?.getAttribute('data-uc') ||
+          'support'
+      ];
+    const levelName =
+      BUDGET_LEVELS[
+        root?.querySelector('[data-lv].on')?.getAttribute('data-lv') ||
+          'standard'
+      ];
     if (root && caseName && levelName) {
       setHomeText(
         root.querySelector('#tuSub'),
@@ -504,10 +582,10 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
       );
       setHomeText(
         root.querySelector('#tuSub2'),
-        `About ${caseName.tokens} tokens per request · Input/output ratio ≈ ${caseName.ratio}`,
+        `${caseName.detail} · Input/output ratio ≈ ${caseName.ratio}`,
         language,
         i18n,
-        `每请求约 ${caseName.tokens} Token · 输入输出比 ≈ ${caseName.ratio}`,
+        `${caseName.detailZh} · 输入输出比 ≈ ${caseName.ratio}`,
       );
     }
   }, [i18n, language, rootRef]);

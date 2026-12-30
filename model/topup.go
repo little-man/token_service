@@ -15,7 +15,7 @@ import (
 
 type TopUp struct {
 	Id     int `json:"id"`
-	UserId int `json:"user_id" gorm:"index"`
+	UserId int `json:"user_id" gorm:"index;uniqueIndex:idx_topup_user_client_request"`
 	// Username 列表接口填充，关联 users.username，仅 JSON 输出，不参与持久化（不使用 omitempty，便于前端始终拿到字段）
 	Username             string  `json:"username" gorm:"-"`
 	Amount               float64 `json:"amount" gorm:"type:decimal(20,6);default:0"`
@@ -24,6 +24,11 @@ type TopUp struct {
 	InputCurrency        string  `json:"input_currency" gorm:"type:varchar(16);default:''"`
 	PayCurrency          string  `json:"pay_currency" gorm:"type:varchar(16);default:''"`
 	QuotaToAdd           int     `json:"quota_to_add" gorm:"default:0"`
+	PlanID               string  `json:"plan_id" gorm:"type:varchar(32);default:''"`
+	BonusAmount          float64 `json:"bonus_amount" gorm:"type:decimal(20,6);default:0"`
+	CreditAmount         float64 `json:"credit_amount" gorm:"type:decimal(20,6);default:0"`
+	QuoteFingerprint     string  `json:"quote_fingerprint" gorm:"type:varchar(64);default:''"`
+	ClientRequestID      *string `json:"client_request_id" gorm:"type:varchar(64);uniqueIndex:idx_topup_user_client_request"`
 	TradeNo              string  `json:"trade_no" gorm:"unique;type:varchar(255);index"`
 	DepositAddress       string  `json:"deposit_address" gorm:"type:varchar(255);index"`
 	PaymentMethod        string  `json:"payment_method" gorm:"type:varchar(50)"`
@@ -98,7 +103,13 @@ func formatTopUpCreditedDisplay(topUp *TopUp) string {
 	switch displayType {
 	case operation_setting.QuotaDisplayTypeCNY:
 		amount := topUp.Money
-		if inputCurrency == "CNY" && topUp.InputAmount > 0 {
+		if topUp.CreditAmount > 0 {
+			rate := operation_setting.USDExchangeRate
+			if rate <= 0 {
+				rate = operation_setting.Price
+			}
+			amount = topUp.CreditAmount * rate
+		} else if inputCurrency == "CNY" && topUp.InputAmount > 0 {
 			amount = topUp.InputAmount
 		} else if payCurrency == "USD" {
 			amount = topUp.Money * operation_setting.USDExchangeRate
@@ -114,7 +125,9 @@ func formatTopUpCreditedDisplay(topUp *TopUp) string {
 			rate = 1
 		}
 		amount := topUp.Money
-		if topUp.InputAmount > 0 && inputCurrency != "" {
+		if topUp.CreditAmount > 0 {
+			amount = topUp.CreditAmount * rate
+		} else if topUp.InputAmount > 0 && inputCurrency != "" {
 			amount = topUp.InputAmount
 		} else if payCurrency == "USD" {
 			amount = topUp.Money * rate
@@ -135,7 +148,9 @@ func formatTopUpCreditedDisplay(topUp *TopUp) string {
 		return logger.LogQuota(topUp.ResolveQuotaToAdd())
 	default: // USD
 		amount := topUp.Money
-		if inputCurrency == "USD" && topUp.InputAmount > 0 {
+		if topUp.CreditAmount > 0 {
+			amount = topUp.CreditAmount
+		} else if inputCurrency == "USD" && topUp.InputAmount > 0 {
 			amount = topUp.InputAmount
 		} else if payCurrency == "CNY" {
 			usdRate := operation_setting.USDExchangeRate
@@ -227,6 +242,17 @@ func GetTopUpByTradeNo(tradeNo string) *TopUp {
 	return topUp
 }
 
+func GetTopUpByClientRequestID(userId int, clientRequestID string) *TopUp {
+	if userId <= 0 || strings.TrimSpace(clientRequestID) == "" {
+		return nil
+	}
+	var topUp TopUp
+	if err := DB.Where("user_id = ? AND client_request_id = ?", userId, clientRequestID).First(&topUp).Error; err != nil {
+		return nil
+	}
+	return &topUp
+}
+
 // GetPendingUcoinTopUpByDepositAddress 按收款地址查找待支付的 U币订单（地址大小写不敏感）。
 func GetPendingUcoinTopUpByDepositAddress(address string) *TopUp {
 	address = strings.TrimSpace(address)
@@ -315,6 +341,53 @@ func Recharge(referenceId string, customerId string) (err error) {
 
 	ApplyAffiliateTopupReward(topUp.UserId, quota)
 	return nil
+}
+
+// CompleteTopUpOrder 将待支付订单置为成功并在同一事务中增加额度，重复通知不重复入账。
+func CompleteTopUpOrder(tradeNo string) (bool, error) {
+	if tradeNo == "" {
+		return false, errors.New("未提供支付单号")
+	}
+	completed := false
+	topUp := &TopUp{}
+	refCol := "`trade_no`"
+	if common.UsingPostgreSQL {
+		refCol = `"trade_no"`
+	}
+	var quota int
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Set("gorm:query_option", "FOR UPDATE").Where(refCol+" = ?", tradeNo).First(topUp).Error; err != nil {
+			return errors.New("充值订单不存在")
+		}
+		if topUp.Status == common.TopUpStatusSuccess {
+			return nil
+		}
+		if topUp.Status != common.TopUpStatusPending {
+			return nil
+		}
+		quota = topUp.ResolveQuotaToAdd()
+		if quota <= 0 {
+			return errors.New("无效的充值额度")
+		}
+		topUp.CompleteTime = common.GetTimestamp()
+		topUp.Status = common.TopUpStatusSuccess
+		if err := tx.Save(topUp).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&User{}).Where("id = ?", topUp.UserId).Update("quota", gorm.Expr("quota + ?", quota)).Error; err != nil {
+			return err
+		}
+		completed = true
+		return nil
+	})
+	if err != nil {
+		return false, err
+	}
+	if completed {
+		RecordLog(topUp.UserId, LogTypeTopup, FormatTopUpSuccessUserLog("", topUp))
+		ApplyAffiliateTopupReward(topUp.UserId, quota)
+	}
+	return completed, nil
 }
 
 // RechargeStripe 按 Stripe 回调完成充值，并在事务中校验渠道、金额和币种。

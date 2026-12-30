@@ -6,14 +6,10 @@
 import React, { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusContext } from '../../../context/Status';
-import { useActualTheme } from '../../../context/Theme';
 import { GEMROUTER_EVENTS, trackEvent } from '../../../helpers/tracking';
 import prototypeStyles from '../../../../reference/gemrouter/prototype.css?raw';
 import ctaPhoto from './generated/assets/cta-nebula.jpg';
-import {
-  FOOTER_MARKUP,
-  SECTION_MARKUP,
-} from './generated/prototypeMarkup';
+import { FOOTER_MARKUP, SECTION_MARKUP } from './generated/prototypeMarkup';
 import { useGemFlow } from './useGemFlow';
 import useHomeInteractions from './useHomeInteractions';
 import './gemrouter-home.css';
@@ -31,8 +27,7 @@ function PrototypeMarkup({ html, className = '' }) {
 export default function GemrouterHome() {
   const [statusState] = useContext(StatusContext);
   const { i18n } = useTranslation();
-  const actualTheme = useActualTheme();
-  const theme = actualTheme === 'light' ? 'light' : 'dark';
+  const theme = 'dark';
   const rootRef = useRef(null);
   const serverAddress = statusState?.status?.server_address;
   const language = i18n.language || 'en';
@@ -72,7 +67,10 @@ export default function GemrouterHome() {
         <style data-gr-prototype-styles=''>{prototypeStyles}</style>
         <main>
           {sections}
-          <PrototypeMarkup html={FOOTER_MARKUP} className='gr-prototype-footer' />
+          <PrototypeMarkup
+            html={FOOTER_MARKUP}
+            className='gr-prototype-footer'
+          />
         </main>
       </div>
     </>

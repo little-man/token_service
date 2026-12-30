@@ -25,6 +25,7 @@ const PaymentMethodAntom = "antom"
 var antomAdaptor = &AntomAdaptor{}
 
 type AntomPayRequest struct {
+	service.RechargePlanRequest
 	Amount        float64 `json:"amount"`
 	PaymentMethod string  `json:"payment_method"`
 	SuccessURL    string  `json:"success_url,omitempty"`
@@ -41,7 +42,7 @@ func antomPayCurrencyForQuote() string {
 }
 
 func (*AntomAdaptor) RequestAmount(c *gin.Context, req *AntomPayRequest) {
-	if req.Amount < float64(getAntomMinTopup()) {
+	if topupRequestAmount(req.Amount, req.RechargePlanRequest) < float64(getAntomMinTopup()) {
 		c.JSON(200, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能小于 %d", getAntomMinTopup())})
 		return
 	}
@@ -51,7 +52,7 @@ func (*AntomAdaptor) RequestAmount(c *gin.Context, req *AntomPayRequest) {
 		c.JSON(200, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	quote, err := buildTopupQuote(req.Amount, group, antomPayCurrencyForQuote())
+	quote, err := buildTopupQuoteWithPlan(req.Amount, group, antomPayCurrencyForQuote(), req.RechargePlanRequest)
 	if err != nil {
 		c.JSON(200, gin.H{"message": "error", "data": err.Error()})
 		return
@@ -72,11 +73,11 @@ func (*AntomAdaptor) RequestPay(c *gin.Context, req *AntomPayRequest) {
 		c.JSON(200, gin.H{"message": "error", "data": "管理员未开启 Antom 充值"})
 		return
 	}
-	if req.Amount < float64(getAntomMinTopup()) {
+	if topupRequestAmount(req.Amount, req.RechargePlanRequest) < float64(getAntomMinTopup()) {
 		c.JSON(200, gin.H{"message": fmt.Sprintf("充值数量不能小于 %d", getAntomMinTopup()), "data": 10})
 		return
 	}
-	if req.Amount > 10000 {
+	if topupRequestAmount(req.Amount, req.RechargePlanRequest) > 10000 {
 		c.JSON(200, gin.H{"message": "充值数量不能大于 10000", "data": 10})
 		return
 	}
@@ -87,9 +88,12 @@ func (*AntomAdaptor) RequestPay(c *gin.Context, req *AntomPayRequest) {
 
 	id := c.GetInt("id")
 	user, _ := model.GetUserById(id, false)
-	quote, err := buildTopupQuote(req.Amount, user.Group, antomPayCurrencyForQuote())
+	quote, err := buildTopupQuoteWithPlan(req.Amount, user.Group, antomPayCurrencyForQuote(), req.RechargePlanRequest)
 	if err != nil {
 		c.JSON(200, gin.H{"message": "error", "data": err.Error()})
+		return
+	}
+	if !validatePlanPaymentRequest(c, req.RechargePlanRequest, quote) {
 		return
 	}
 
@@ -123,6 +127,23 @@ func (*AntomAdaptor) RequestPay(c *gin.Context, req *AntomPayRequest) {
 		}
 	}
 
+	topUp := &model.TopUp{
+		UserId:        id,
+		Amount:        topupOrderAmount(req.Amount, quote),
+		Money:         payAmount,
+		InputAmount:   quote.InputAmount,
+		InputCurrency: quote.InputCurrency,
+		PayCurrency:   payCurrency,
+		QuotaToAdd:    quote.QuotaToAdd,
+		TradeNo:       referenceId,
+		PaymentMethod: PaymentMethodAntom,
+		CreateTime:    time.Now().Unix(),
+		Status:        common.TopUpStatusPending,
+	}
+	if !insertTopupOrder(c, req.RechargePlanRequest, topUp, quote) {
+		return
+	}
+
 	payLink, err := service.CreateAntomCheckoutSession(
 		referenceId,
 		minor,
@@ -135,26 +156,9 @@ func (*AntomAdaptor) RequestPay(c *gin.Context, req *AntomPayRequest) {
 	)
 	if err != nil {
 		log.Println("获取Antom Checkout支付链接失败", err)
+		topUp.Status = common.TopUpStatusFailed
+		_ = topUp.Update()
 		c.JSON(200, gin.H{"message": "error", "data": "拉起支付失败"})
-		return
-	}
-
-	topUp := &model.TopUp{
-		UserId:        id,
-		Amount:        req.Amount,
-		Money:         payAmount,
-		InputAmount:   quote.InputAmount,
-		InputCurrency: quote.InputCurrency,
-		PayCurrency:   payCurrency,
-		QuotaToAdd:    quote.QuotaToAdd,
-		TradeNo:       referenceId,
-		PaymentMethod: PaymentMethodAntom,
-		CreateTime:    time.Now().Unix(),
-		Status:        common.TopUpStatusPending,
-	}
-	err = topUp.Insert()
-	if err != nil {
-		c.JSON(200, gin.H{"message": "error", "data": "创建订单失败"})
 		return
 	}
 	c.JSON(200, gin.H{

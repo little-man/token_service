@@ -4,6 +4,7 @@
  */
 
 const GEMROUTER_PROTOTYPE_PATHS = new Set([
+  '/',
   '/market',
   '/pricing',
   '/trial',
@@ -58,19 +59,13 @@ export function isGemrouterShellPath(pathname, version = publicSiteVersion) {
   return GEMROUTER_SHELL_PATHS.has(normalized);
 }
 
-export function isGemrouterStandalonePath(
-  pathname,
-  version = publicSiteVersion,
-) {
+export function isGemrouterStandalonePath(pathname, version = publicSiteVersion) {
   if (normalizePublicSiteVersion(version) !== 'gemrouter') return false;
   const normalized = String(pathname || '/').replace(/\/+$/, '') || '/';
   return GEMROUTER_STANDALONE_PATHS.has(normalized);
 }
 
-export function isGemrouterPrototypePath(
-  pathname,
-  version = publicSiteVersion,
-) {
+export function isGemrouterPrototypePath(pathname, version = publicSiteVersion) {
   if (normalizePublicSiteVersion(version) !== 'gemrouter') return false;
   const normalized = String(pathname || '/').replace(/\/+$/, '') || '/';
   return GEMROUTER_PROTOTYPE_PATHS.has(normalized);

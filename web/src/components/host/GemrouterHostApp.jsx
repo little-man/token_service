@@ -8,11 +8,8 @@
  * links so both stay in sync.
  */
 
-import { useContext, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useContext, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import PublicRecharge from '../recharge/PublicRecharge';
-import { safeInternalRedirectPath } from '../../helpers/auth';
 import {
   PAGES_HTML,
   HOME_SOURCE_B64,
@@ -56,7 +53,6 @@ export default function GemrouterHostApp() {
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
   const rootRef = useRef(null);
-  const [pricingMount, setPricingMount] = useState(null);
   const pendingHomeAnchorRef = useRef(null);
   const homeFrameReadyRef = useRef(false);
   const locationRef = useRef(location);
@@ -89,10 +85,7 @@ export default function GemrouterHostApp() {
       if (path) navigate(path);
     };
     const navigateHash = (hash) => {
-      const legacy = parseLegacyPrototypeHash(
-        locationRef.current.pathname,
-        hash,
-      );
+      const legacy = parseLegacyPrototypeHash(locationRef.current.pathname, hash);
       if (legacy) navigate(legacy.path);
     };
     window.GR_navigate = navigateTo;
@@ -106,39 +99,22 @@ export default function GemrouterHostApp() {
       navigate(path);
     };
     const onLinkClick = (event) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = event.target.closest?.('a[href]');
-      if (
-        !anchor ||
-        anchor.target === '_blank' ||
-        anchor.hasAttribute('download')
-      )
-        return;
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
       const href = anchor.getAttribute('href') || '';
-      const legacy = parseLegacyPrototypeHash(
-        locationRef.current.pathname,
-        href,
-      );
+      const legacy = parseLegacyPrototypeHash(locationRef.current.pathname, href);
       let target = legacy?.path || null;
       if (!target && href && !href.startsWith('#')) {
         try {
           const url = new URL(anchor.href, window.location.origin);
-          if (url.origin === window.location.origin) {
+          if (url.origin === window.location.origin && parsePrototypePath(url.pathname)) {
             target = `${url.pathname}${url.search}${url.hash}`;
           }
         } catch {
           return;
         }
       }
-      target = safeInternalRedirectPath(target);
       if (!target) return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -166,16 +142,11 @@ export default function GemrouterHostApp() {
           '#authModal.on, #pmMask.open, #cxMask.on, #trDrawer.on, .gr-account-modal.open, .gr-operation-modal.open',
         ),
       );
-      if (scroller)
-        scroller.style.overflowY = locked
-          ? 'hidden'
-          : previousOverflow || 'auto';
+      if (scroller) scroller.style.overflowY = locked ? 'hidden' : previousOverflow || 'auto';
       document
         .querySelector('[data-gr-host-chrome] .gr-host-header')
         ?.toggleAttribute('inert', locked);
-      document
-        .querySelector('.gr-host-pages')
-        ?.toggleAttribute('inert', locked);
+      document.querySelector('.gr-host-pages')?.toggleAttribute('inert', locked);
       const frame = document.getElementById('homeFrame');
       if (frame) frame.toggleAttribute('inert', locked);
     };
@@ -200,22 +171,12 @@ export default function GemrouterHostApp() {
       }
     };
     const onHomeAnchorChange = (event) => {
-      if (
-        event.origin !== window.location.origin ||
-        event.source !== frame?.contentWindow
-      )
-        return;
-      if (
-        locationRef.current.pathname !== '/' ||
-        event.data?.gr !== 'anchorchange'
-      )
-        return;
+      if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
+      if (locationRef.current.pathname !== '/' || event.data?.gr !== 'anchorchange') return;
       const id = parseHomeAnchor(`#${event.data.id}`);
       if (!id) return;
-      if (pendingHomeAnchorRef.current && pendingHomeAnchorRef.current !== id)
-        return;
-      if (pendingHomeAnchorRef.current === id)
-        pendingHomeAnchorRef.current = null;
+      if (pendingHomeAnchorRef.current && pendingHomeAnchorRef.current !== id) return;
+      if (pendingHomeAnchorRef.current === id) pendingHomeAnchorRef.current = null;
       const hash = `#${id}`;
       if (locationRef.current.hash === hash) return;
       window.history.replaceState(
@@ -234,8 +195,7 @@ export default function GemrouterHostApp() {
       window.removeEventListener('message', onHomeAnchorChange);
       root?.removeEventListener('click', onLinkClick, true);
       if (window.GR_navigate === navigateTo) delete window.GR_navigate;
-      if (window.GR_navigateHash === navigateHash)
-        delete window.GR_navigateHash;
+      if (window.GR_navigateHash === navigateHash) delete window.GR_navigateHash;
       if (window.GR_goPath) delete window.GR_goPath;
       modalObserver.disconnect();
       if (scroller) scroller.style.overflowY = previousOverflow;
@@ -251,14 +211,6 @@ export default function GemrouterHostApp() {
     };
     // Mount once per public-shell entry; route changes sync via hash below.
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (location.pathname !== '/pricing') {
-      setPricingMount(null);
-      return;
-    }
-    setPricingMount(document.getElementById('grPricingRechargeMount'));
-  }, [location.pathname]);
 
   useEffect(() => {
     const legacy = parseLegacyPrototypeHash(location.pathname, location.hash);
@@ -279,14 +231,11 @@ export default function GemrouterHostApp() {
     setHostLanguage(getHostLanguage());
     const scroller = document.querySelector('.semi-layout-content');
     const frame = document.getElementById('homeFrame');
-    const homeAnchor =
-      route.page === 'home' ? parseHomeAnchor(location.hash) : null;
+    const homeAnchor = route.page === 'home' ? parseHomeAnchor(location.hash) : null;
     pendingHomeAnchorRef.current = homeAnchor;
     if (route.page === 'home' && homeAnchor) {
       if (homeFrameReadyRef.current) {
-        requestAnimationFrame(() =>
-          sendHomeAnchor(frame, location.hash, 'smooth'),
-        );
+        requestAnimationFrame(() => sendHomeAnchor(frame, location.hash, 'smooth'));
       }
     } else if (route.page === 'home') {
       scroller?.scrollTo({ top: 0 });
@@ -297,15 +246,9 @@ export default function GemrouterHostApp() {
     } else {
       scroller?.scrollTo({ top: 0 });
     }
-    if (
-      route.page !== 'home' &&
-      location.hash &&
-      !location.hash.startsWith('#/')
-    ) {
+    if (route.page !== 'home' && location.hash && !location.hash.startsWith('#/')) {
       const id = decodeURIComponent(location.hash.slice(1));
-      requestAnimationFrame(() =>
-        document.getElementById(id)?.scrollIntoView(),
-      );
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
     }
   }, [location.pathname, location.hash, navigate]);
 
@@ -313,8 +256,7 @@ export default function GemrouterHostApp() {
     <div className='gr-host-app gr-host-booting' ref={rootRef}>
       <style data-gr-host-styles=''>{HOST_CSS}</style>
       <div className='gr-host-boot-status' role='status'>
-        <span className='gr-spinner' aria-hidden='true' />
-        正在加载页面…
+        <span className='gr-spinner' aria-hidden='true' />正在加载页面…
       </div>
       <script
         id='grHomeSrc'
@@ -330,7 +272,6 @@ export default function GemrouterHostApp() {
         className='gr-host-pages'
         dangerouslySetInnerHTML={{ __html: PAGES_HTML }}
       />
-      {pricingMount ? createPortal(<PublicRecharge />, pricingMount) : null}
     </div>
   );
 }

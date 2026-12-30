@@ -4,7 +4,6 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -151,22 +150,17 @@ func GetTopUpInfo(c *gin.Context) {
 		"online_pay_provider":             operation_setting.OnlinePayProvider,
 		"real_name_verification_required": setting.AliyunRealNameVerificationEnabled && setting.AliyunRealNameVerificationRequiredForTopUp,
 		"real_name_verified":              realNameVerified,
-		"recharge_config":                 buildRechargePublicConfig(),
 	}
 	common.ApiSuccess(c, data)
 }
 
-var errTopupOrderResponseHandled = errors.New("topup order response already handled")
-
 type EpayRequest struct {
 	Amount        float64 `json:"amount"`
 	PaymentMethod string  `json:"payment_method"`
-	service.RechargePlanRequest
 }
 
 type AmountRequest struct {
 	Amount float64 `json:"amount"`
-	service.RechargePlanRequest
 }
 
 // buildUserEpayNotifyURL 规范化用户充值异步回调地址，避免重复拼接 notify 路径。
@@ -522,7 +516,7 @@ func yipayJeepayStoredPayMoney(payMoney float64, amountMinor int64, orderCurrenc
 }
 
 // requestYipayOrder 按 Yipay OpenAPI 创建统一下单请求。
-func requestYipayOrder(c *gin.Context, req EpayRequest, id int, quote *topupQuote, paymentMethod string) (string, map[string]string, error) {
+func requestYipayOrder(req EpayRequest, id int, quote *topupQuote, paymentMethod string) (string, map[string]string, error) {
 	requestURL := operation_setting.YipayRequestURL
 	if requestURL == "" {
 		requestURL = operation_setting.PayAddress
@@ -583,30 +577,6 @@ func requestYipayOrder(c *gin.Context, req EpayRequest, id int, quote *topupQuot
 	if !strings.Contains(strings.ToLower(unifiedOrderURL), "/api/pay/unifiedorder") {
 		unifiedOrderURL = requestURL + "/api/pay/unifiedOrder"
 	}
-	orderMoney := yipayJeepayStoredPayMoney(quote.PayAmount, amountMinor, orderCurrency)
-	topUp := &model.TopUp{
-		UserId:        id,
-		Amount:        topupOrderAmount(req.Amount, quote),
-		Money:         orderMoney,
-		InputAmount:   quote.InputAmount,
-		InputCurrency: quote.InputCurrency,
-		PayCurrency:   strings.ToUpper(orderCurrency),
-		QuotaToAdd:    quote.QuotaToAdd,
-		TradeNo:       tradeNo,
-		PaymentMethod: paymentMethod,
-		CreateTime:    time.Now().Unix(),
-		Status:        common.TopUpStatusPending,
-	}
-	if !insertTopupOrder(c, req.RechargePlanRequest, topUp, quote) {
-		return "", nil, errTopupOrderResponseHandled
-	}
-	providerFailed := true
-	defer func() {
-		if providerFailed {
-			topUp.Status = common.TopUpStatusFailed
-			_ = topUp.Update()
-		}
-	}()
 	httpResp, err := http.Post(unifiedOrderURL, "application/json", strings.NewReader(string(requestJSON)))
 	if err != nil {
 		return "", nil, err
@@ -662,7 +632,23 @@ func requestYipayOrder(c *gin.Context, req EpayRequest, id int, quote *topupQuot
 		return "", nil, extractErr
 	}
 	payURL = strings.TrimSpace(payURL)
-	providerFailed = false
+	orderMoney := yipayJeepayStoredPayMoney(quote.PayAmount, amountMinor, orderCurrency)
+	topUp := &model.TopUp{
+		UserId:        id,
+		Amount:        req.Amount,
+		Money:         orderMoney,
+		InputAmount:   quote.InputAmount,
+		InputCurrency: quote.InputCurrency,
+		PayCurrency:   strings.ToUpper(orderCurrency),
+		QuotaToAdd:    quote.QuotaToAdd,
+		TradeNo:       tradeNo,
+		PaymentMethod: paymentMethod,
+		CreateTime:    time.Now().Unix(),
+		Status:        "pending",
+	}
+	if err = topUp.Insert(); err != nil {
+		return "", nil, err
+	}
 	return payURL, map[string]string{}, nil
 }
 
@@ -687,21 +673,14 @@ const (
 )
 
 type topupQuote struct {
-	InputAmount      float64 `json:"input_amount"`
-	InputCurrency    string  `json:"input_currency"`
-	PayAmount        float64 `json:"pay_amount"`
-	PayCurrency      string  `json:"pay_currency"`
-	QuotaToAdd       int     `json:"quota_to_add"`
-	ChargedUSD       float64 `json:"charged_usd"`
-	GroupRatio       float64 `json:"group_ratio"`
-	Discount         float64 `json:"discount"`
-	PlanID           string  `json:"plan_id,omitempty"`
-	PlanName         string  `json:"plan_name,omitempty"`
-	AmountCents      int64   `json:"amount_cents,omitempty"`
-	BonusCents       int64   `json:"bonus_cents,omitempty"`
-	CreditCents      int64   `json:"credit_cents,omitempty"`
-	BonusRate        int     `json:"bonus_rate,omitempty"`
-	QuoteFingerprint string  `json:"quote_fingerprint,omitempty"`
+	InputAmount   float64 `json:"input_amount"`
+	InputCurrency string  `json:"input_currency"`
+	PayAmount     float64 `json:"pay_amount"`
+	PayCurrency   string  `json:"pay_currency"`
+	QuotaToAdd    int     `json:"quota_to_add"`
+	ChargedUSD    float64 `json:"charged_usd"`
+	GroupRatio    float64 `json:"group_ratio"`
+	Discount      float64 `json:"discount"`
 }
 
 func normalizeTopupCurrency(currency string) string {
@@ -851,121 +830,6 @@ func buildTopupQuote(amount float64, group string, payCurrency string) (*topupQu
 	}, nil
 }
 
-func buildTopupQuoteWithPlan(amount float64, group string, payCurrency string, planRequest service.RechargePlanRequest) (*topupQuote, error) {
-	if planRequest.PlanID == "" {
-		return buildTopupQuote(amount, group, payCurrency)
-	}
-	amountCents := planRequest.AmountCents
-	if amountCents <= 0 {
-		amountCents = int64(math.Round(amount * 100))
-	}
-	planQuote, err := service.CalculateRechargePlanQuote(planRequest.PlanID, amountCents)
-	if err != nil {
-		return nil, err
-	}
-
-	inputAmount := float64(planQuote.AmountCents) / 100
-	targetCurrency := normalizeTopupCurrency(payCurrency)
-	payAmount := decimal.NewFromFloat(inputAmount)
-	if targetCurrency == topupCurrencyCNY {
-		payAmount = payAmount.Mul(getRechargePriceRate())
-	}
-	dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-	creditAmount := decimal.NewFromInt(planQuote.CreditCents).Div(decimal.NewFromInt(100))
-	quotaToAdd := alignTopupQuotaToDisplayAmount(creditAmount, topupCurrencyUSD, dQuotaPerUnit)
-	if quotaToAdd <= 0 {
-		return nil, fmt.Errorf("充值金额过低")
-	}
-
-	planQuote.PayAmount = payAmount.Round(2).InexactFloat64()
-	planQuote.PayCurrency = targetCurrency
-	planQuote.QuotaToAdd = quotaToAdd
-	fingerprint := service.FinalizeRechargeQuoteFingerprint(planQuote)
-	return &topupQuote{
-		InputAmount:      inputAmount,
-		InputCurrency:    topupCurrencyUSD,
-		PayAmount:        planQuote.PayAmount,
-		PayCurrency:      targetCurrency,
-		QuotaToAdd:       quotaToAdd,
-		ChargedUSD:       inputAmount,
-		GroupRatio:       1,
-		Discount:         1,
-		PlanID:           planQuote.PlanID,
-		PlanName:         planQuote.PlanName,
-		AmountCents:      planQuote.AmountCents,
-		BonusCents:       planQuote.BonusCents,
-		CreditCents:      planQuote.CreditCents,
-		BonusRate:        planQuote.BonusRate,
-		QuoteFingerprint: fingerprint,
-	}, nil
-}
-
-func validatePlanPaymentRequest(c *gin.Context, request service.RechargePlanRequest, quote *topupQuote) bool {
-	if request.PlanID == "" {
-		return true
-	}
-	if request.ClientRequestID == "" {
-		c.JSON(200, gin.H{"message": "error", "data": "缺少充值请求标识，请刷新后重试"})
-		return false
-	}
-	if request.ExpectedQuoteFingerprint == "" {
-		c.JSON(200, gin.H{"message": "error", "data": "请先获取充值报价"})
-		return false
-	}
-	if request.ExpectedQuoteFingerprint != quote.QuoteFingerprint {
-		c.JSON(200, gin.H{"message": "quote_changed", "data": quote})
-		return false
-	}
-	return true
-}
-
-func applyPlanQuoteToOrder(topUp *model.TopUp, request service.RechargePlanRequest, quote *topupQuote) {
-	if request.PlanID == "" {
-		return
-	}
-	topUp.PlanID = quote.PlanID
-	topUp.BonusAmount = float64(quote.BonusCents) / 100
-	topUp.CreditAmount = float64(quote.CreditCents) / 100
-	topUp.QuoteFingerprint = quote.QuoteFingerprint
-	clientRequestID := request.ClientRequestID
-	topUp.ClientRequestID = &clientRequestID
-}
-
-func insertTopupOrder(c *gin.Context, request service.RechargePlanRequest, topUp *model.TopUp, quote *topupQuote) bool {
-	applyPlanQuoteToOrder(topUp, request, quote)
-	if request.PlanID != "" {
-		if existing := model.GetTopUpByClientRequestID(topUp.UserId, request.ClientRequestID); existing != nil {
-			c.JSON(200, gin.H{"message": "duplicate", "data": gin.H{"order_id": existing.TradeNo, "status": existing.Status}})
-			return false
-		}
-	}
-	if err := topUp.Insert(); err != nil {
-		if request.PlanID != "" {
-			if existing := model.GetTopUpByClientRequestID(topUp.UserId, request.ClientRequestID); existing != nil {
-				c.JSON(200, gin.H{"message": "duplicate", "data": gin.H{"order_id": existing.TradeNo, "status": existing.Status}})
-				return false
-			}
-		}
-		c.JSON(200, gin.H{"message": "error", "data": "创建订单失败"})
-		return false
-	}
-	return true
-}
-
-func topupOrderAmount(amount float64, quote *topupQuote) float64 {
-	if quote.PlanID != "" {
-		return quote.InputAmount
-	}
-	return amount
-}
-
-func topupRequestAmount(amount float64, request service.RechargePlanRequest) float64 {
-	if request.PlanID != "" && request.AmountCents > 0 {
-		return float64(request.AmountCents) / 100
-	}
-	return amount
-}
-
 func getMinTopup() int64 {
 	return int64(operation_setting.MinTopUp)
 }
@@ -993,13 +857,13 @@ func RequestEpay(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "error", "data": "参数错误"})
 		return
 	}
-	if topupRequestAmount(req.Amount, req.RechargePlanRequest) < float64(getMinTopup()) {
+	if req.Amount < float64(getMinTopup()) {
 		c.JSON(200, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能小于 %d", getMinTopup())})
 		return
 	}
 
 	paymentMethod := req.PaymentMethod
-	if msg := validateEpayTopupAmount(topupRequestAmount(req.Amount, req.RechargePlanRequest), paymentMethod); msg != "" {
+	if msg := validateEpayTopupAmount(req.Amount, paymentMethod); msg != "" {
 		c.JSON(200, gin.H{"message": "error", "data": msg})
 		return
 	}
@@ -1010,12 +874,9 @@ func RequestEpay(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	quote, err := buildTopupQuoteWithPlan(req.Amount, group, topupCurrencyCNY, req.RechargePlanRequest)
+	quote, err := buildTopupQuote(req.Amount, group, topupCurrencyCNY)
 	if err != nil {
 		c.JSON(200, gin.H{"message": "error", "data": err.Error()})
-		return
-	}
-	if !validatePlanPaymentRequest(c, req.RechargePlanRequest, quote) {
 		return
 	}
 	if quote.PayAmount < 0.01 {
@@ -1028,11 +889,8 @@ func RequestEpay(c *gin.Context) {
 		return
 	}
 	if operation_setting.OnlinePayProvider == "yipay" {
-		payURL, params, yipayErr := requestYipayOrder(c, req, id, quote, paymentMethod)
+		payURL, params, yipayErr := requestYipayOrder(req, id, quote, paymentMethod)
 		if yipayErr != nil {
-			if errors.Is(yipayErr, errTopupOrderResponseHandled) {
-				return
-			}
 			c.JSON(200, gin.H{"message": "error", "data": yipayErr.Error()})
 			return
 		}
@@ -1050,9 +908,22 @@ func RequestEpay(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "error", "data": "当前管理员未配置支付信息"})
 		return
 	}
+	uri, params, err := client.Purchase(&epay.PurchaseArgs{
+		Type:           paymentMethod,
+		ServiceTradeNo: tradeNo,
+		Name:           fmt.Sprintf("TUC%.2f", req.Amount),
+		Money:          strconv.FormatFloat(quote.PayAmount, 'f', 2, 64),
+		Device:         epay.PC,
+		NotifyUrl:      notifyUrl,
+		ReturnUrl:      returnUrl,
+	})
+	if err != nil {
+		c.JSON(200, gin.H{"message": "error", "data": "拉起支付失败"})
+		return
+	}
 	topUp := &model.TopUp{
 		UserId:        id,
-		Amount:        topupOrderAmount(req.Amount, quote),
+		Amount:        req.Amount,
 		Money:         quote.PayAmount,
 		InputAmount:   quote.InputAmount,
 		InputCurrency: quote.InputCurrency,
@@ -1061,24 +932,11 @@ func RequestEpay(c *gin.Context) {
 		TradeNo:       tradeNo,
 		PaymentMethod: paymentMethod,
 		CreateTime:    time.Now().Unix(),
-		Status:        common.TopUpStatusPending,
+		Status:        "pending",
 	}
-	if !insertTopupOrder(c, req.RechargePlanRequest, topUp, quote) {
-		return
-	}
-	uri, params, err := client.Purchase(&epay.PurchaseArgs{
-		Type:           paymentMethod,
-		ServiceTradeNo: tradeNo,
-		Name:           fmt.Sprintf("TUC%.2f", topupOrderAmount(req.Amount, quote)),
-		Money:          strconv.FormatFloat(quote.PayAmount, 'f', 2, 64),
-		Device:         epay.PC,
-		NotifyUrl:      notifyUrl,
-		ReturnUrl:      returnUrl,
-	})
+	err = topUp.Insert()
 	if err != nil {
-		topUp.Status = common.TopUpStatusFailed
-		_ = topUp.Update()
-		c.JSON(200, gin.H{"message": "error", "data": "拉起支付失败"})
+		c.JSON(200, gin.H{"message": "error", "data": "创建订单失败"})
 		return
 	}
 	c.JSON(200, gin.H{"message": "success", "data": params, "url": uri})
@@ -1266,14 +1124,28 @@ func EpayNotify(c *gin.Context) {
 			_, _ = c.Writer.Write([]byte("fail"))
 			return
 		}
-		completed, err := model.CompleteTopUpOrder(tradeNo)
-		if err != nil {
-			log.Printf("Yipay 回调入账失败: %v", err)
-			_, _ = c.Writer.Write([]byte("fail"))
-			return
-		}
-		if completed {
+		if topUp.Status == "pending" {
+			quotaToAdd := topUp.ResolveQuotaToAdd()
+			if quotaToAdd <= 0 {
+				log.Printf("Yipay 回调订单充值额度无效: %v", topUp)
+				_, _ = c.Writer.Write([]byte("fail"))
+				return
+			}
+			topUp.Status = "success"
+			if err := topUp.Update(); err != nil {
+				log.Printf("Yipay 回调更新订单失败: %v", topUp)
+				_, _ = c.Writer.Write([]byte("fail"))
+				return
+			}
+			if err := model.IncreaseUserQuota(topUp.UserId, quotaToAdd, true); err != nil {
+				log.Printf("Yipay 回调更新用户失败: %v", topUp)
+				_, _ = c.Writer.Write([]byte("fail"))
+				return
+			}
 			log.Printf("Yipay 回调更新用户成功 %v", topUp)
+			model.RecordLog(topUp.UserId, model.LogTypeTopup, model.FormatTopUpSuccessUserLog("", topUp))
+			// 与易支付成功路径一致：到账后按邀请关系给邀请人分销提成
+			model.ApplyAffiliateTopupReward(topUp.UserId, quotaToAdd)
 		}
 		_, _ = c.Writer.Write([]byte("success"))
 		return
@@ -1316,13 +1188,27 @@ func EpayNotify(c *gin.Context) {
 			log.Printf("易支付回调金额校验失败: %v, err=%v", verifyInfo, err)
 			return
 		}
-		completed, err := model.CompleteTopUpOrder(verifyInfo.ServiceTradeNo)
-		if err != nil {
-			log.Printf("易支付回调入账失败: %v", err)
-			return
-		}
-		if completed {
+		if topUp.Status == "pending" {
+			quotaToAdd := topUp.ResolveQuotaToAdd()
+			if quotaToAdd <= 0 {
+				log.Printf("易支付回调订单充值额度无效: %v", topUp)
+				return
+			}
+			topUp.Status = "success"
+			err := topUp.Update()
+			if err != nil {
+				log.Printf("易支付回调更新订单失败: %v", topUp)
+				return
+			}
+			err = model.IncreaseUserQuota(topUp.UserId, quotaToAdd, true)
+			if err != nil {
+				log.Printf("易支付回调更新用户失败: %v", topUp)
+				return
+			}
 			log.Printf("易支付回调更新用户成功 %v", topUp)
+			model.RecordLog(topUp.UserId, model.LogTypeTopup, model.FormatTopUpSuccessUserLog("", topUp))
+			// 支付回调成功且额度已入账后发放邀请人分销奖励（与 model.Recharge / Yipay 等路径一致）
+			model.ApplyAffiliateTopupReward(topUp.UserId, quotaToAdd)
 		}
 	} else {
 		log.Printf("易支付异常回调: %v", verifyInfo)
@@ -1337,7 +1223,7 @@ func RequestAmount(c *gin.Context) {
 		return
 	}
 
-	if topupRequestAmount(req.Amount, req.RechargePlanRequest) < float64(getMinTopup()) {
+	if req.Amount < float64(getMinTopup()) {
 		c.JSON(200, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能小于 %d", getMinTopup())})
 		return
 	}
@@ -1347,7 +1233,7 @@ func RequestAmount(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	quote, err := buildTopupQuoteWithPlan(req.Amount, group, topupCurrencyCNY, req.RechargePlanRequest)
+	quote, err := buildTopupQuote(req.Amount, group, topupCurrencyCNY)
 	if err != nil {
 		c.JSON(200, gin.H{"message": "error", "data": err.Error()})
 		return

@@ -21,11 +21,7 @@ import { getPayMethodDisplayName } from '../../../helpers';
 import { Modal, Typography, Card } from '@douyinfe/semi-ui';
 import { SiStripe } from 'react-icons/si';
 import { CreditCard } from 'lucide-react';
-import {
-  AlipayPayLogo,
-  AntomPayLogo,
-  WeChatPayLogo,
-} from '../PaymentBrandIcons';
+import { AlipayPayLogo, AntomPayLogo, WeChatPayLogo } from '../PaymentBrandIcons';
 
 const { Text } = Typography;
 
@@ -40,8 +36,6 @@ const PaymentConfirmModal = ({
   payWay,
   payMethods,
   creditDisplay = '',
-  bonusDisplay = '',
-  totalCreditDisplay = '',
 }) => {
   return (
     <Modal
@@ -70,26 +64,6 @@ const PaymentConfirmModal = ({
                 {renderTopUpCount(topUpCount)}
               </Text>
             </div>
-            {bonusDisplay && (
-              <div className='flex justify-between items-center'>
-                <Text strong className='text-slate-700 dark:text-slate-200'>
-                  {t('平台赠送')}：
-                </Text>
-                <Text className='text-slate-900 dark:text-slate-100'>
-                  {bonusDisplay}
-                </Text>
-              </div>
-            )}
-            {totalCreditDisplay && (
-              <div className='flex justify-between items-center'>
-                <Text strong className='text-slate-700 dark:text-slate-200'>
-                  {t('本次到账')}：
-                </Text>
-                <Text className='text-slate-900 dark:text-slate-100'>
-                  {totalCreditDisplay}
-                </Text>
-              </div>
-            )}
             {creditDisplay && (
               <div className='flex justify-between items-center'>
                 <Text strong className='text-slate-700 dark:text-slate-200'>

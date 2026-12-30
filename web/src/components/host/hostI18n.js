@@ -85,34 +85,24 @@ function syncChrome(language) {
   document.documentElement.setAttribute('data-lang', language);
   const label = document.getElementById('langTxt');
   if (label) label.textContent = LANGUAGE_CODES[language];
-  const selectedCode =
-    language === 'en' ? 'en' : language === 'zh-TW' ? 'zh-Hant' : 'zh';
-  document.querySelectorAll('#langList [data-lang]').forEach((option) => {
-    const selected = option.getAttribute('data-lang') === selectedCode;
+  const selectedIndex =
+    language === 'en' ? '0' : language === 'zh-TW' ? '2' : '1';
+  document.querySelectorAll('#languages [data-lang]').forEach((option) => {
+    const selected = option.getAttribute('data-lang') === selectedIndex;
     option.setAttribute('aria-selected', String(selected));
   });
-  document
-    .querySelectorAll('#nav a[data-page], #mnav a[data-page]')
-    .forEach((anchor) => {
-      const key = anchor.getAttribute('data-page');
-      if (!NAVIGATION[key]) return;
-      const text =
-        language === 'en'
-          ? NAVIGATION_EN[key]
-          : language === 'zh-TW'
-            ? toTraditional(NAVIGATION[key])
-            : NAVIGATION[key];
-      const label = anchor.querySelector('.gr2-type');
-      if (label) {
-        label.textContent = text;
-        return;
-      }
-      const textNode = [...anchor.childNodes].find(
-        (node) => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim(),
-      );
-      if (textNode) textNode.nodeValue = text;
-    });
-  const signIn = document.getElementById('authEntry');
+  document.querySelectorAll('#navigation a[data-page]').forEach((anchor) => {
+    const key = anchor.getAttribute('data-page');
+    const label = anchor.querySelector('.gr2-type');
+    if (!label || !NAVIGATION[key]) return;
+    label.textContent =
+      language === 'en'
+        ? NAVIGATION_EN[key]
+        : language === 'zh-TW'
+          ? toTraditional(NAVIGATION[key])
+          : NAVIGATION[key];
+  });
+  const signIn = document.querySelector('#authEntry .gr2-type');
   if (signIn) {
     signIn.textContent =
       language === 'en' ? 'Sign in' : language === 'zh-TW' ? '登入' : '登录';

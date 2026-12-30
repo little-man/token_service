@@ -13,7 +13,6 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
@@ -32,7 +31,6 @@ var stripeAdaptor = &StripeAdaptor{}
 
 // StripePayRequest represents a payment request for Stripe checkout.
 type StripePayRequest struct {
-	service.RechargePlanRequest
 	// Amount is the quantity of units to purchase.
 	Amount float64 `json:"amount"`
 	// PaymentMethod specifies the payment method (e.g., "stripe").
@@ -49,7 +47,7 @@ type StripeAdaptor struct {
 }
 
 func (*StripeAdaptor) RequestAmount(c *gin.Context, req *StripePayRequest) {
-	if topupRequestAmount(req.Amount, req.RechargePlanRequest) < float64(getStripeMinTopup()) {
+	if req.Amount < float64(getStripeMinTopup()) {
 		c.JSON(200, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能小于 %d", getStripeMinTopup())})
 		return
 	}
@@ -59,7 +57,7 @@ func (*StripeAdaptor) RequestAmount(c *gin.Context, req *StripePayRequest) {
 		c.JSON(200, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	quote, err := buildTopupQuoteWithPlan(req.Amount, group, topupCurrencyUSD, req.RechargePlanRequest)
+	quote, err := buildTopupQuote(req.Amount, group, topupCurrencyUSD)
 	if err != nil {
 		c.JSON(200, gin.H{"message": "error", "data": err.Error()})
 		return
@@ -76,11 +74,11 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 		c.JSON(200, gin.H{"message": "error", "data": "不支持的支付渠道"})
 		return
 	}
-	if topupRequestAmount(req.Amount, req.RechargePlanRequest) < float64(getStripeMinTopup()) {
+	if req.Amount < float64(getStripeMinTopup()) {
 		c.JSON(200, gin.H{"message": fmt.Sprintf("充值数量不能小于 %d", getStripeMinTopup()), "data": 10})
 		return
 	}
-	if topupRequestAmount(req.Amount, req.RechargePlanRequest) > 10000 {
+	if req.Amount > 10000 {
 		c.JSON(200, gin.H{"message": "充值数量不能大于 10000", "data": 10})
 		return
 	}
@@ -97,21 +95,25 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 
 	id := c.GetInt("id")
 	user, _ := model.GetUserById(id, false)
-	quote, err := buildTopupQuoteWithPlan(req.Amount, user.Group, topupCurrencyUSD, req.RechargePlanRequest)
+	quote, err := buildTopupQuote(req.Amount, user.Group, topupCurrencyUSD)
 	if err != nil {
 		c.JSON(200, gin.H{"message": "error", "data": err.Error()})
-		return
-	}
-	if !validatePlanPaymentRequest(c, req.RechargePlanRequest, quote) {
 		return
 	}
 
 	reference := fmt.Sprintf("new-api-ref-%d-%d-%s", user.Id, time.Now().UnixMilli(), randstr.String(4))
 	referenceId := "ref_" + common.Sha1([]byte(reference))
 
+	payLink, err := genStripeLink(referenceId, user.StripeCustomer, user.Email, quote.PayAmount, req.SuccessURL, req.CancelURL)
+	if err != nil {
+		log.Println("获取Stripe Checkout支付链接失败", err)
+		c.JSON(200, gin.H{"message": "error", "data": "拉起支付失败"})
+		return
+	}
+
 	topUp := &model.TopUp{
 		UserId:        id,
-		Amount:        topupOrderAmount(req.Amount, quote),
+		Amount:        req.Amount,
 		Money:         quote.PayAmount,
 		InputAmount:   quote.InputAmount,
 		InputCurrency: quote.InputCurrency,
@@ -122,16 +124,9 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 		CreateTime:    time.Now().Unix(),
 		Status:        common.TopUpStatusPending,
 	}
-	if !insertTopupOrder(c, req.RechargePlanRequest, topUp, quote) {
-		return
-	}
-
-	payLink, err := genStripeLink(referenceId, user.StripeCustomer, user.Email, quote.PayAmount, req.SuccessURL, req.CancelURL)
+	err = topUp.Insert()
 	if err != nil {
-		log.Println("获取Stripe Checkout支付链接失败", err)
-		topUp.Status = common.TopUpStatusFailed
-		_ = topUp.Update()
-		c.JSON(200, gin.H{"message": "error", "data": "拉起支付失败"})
+		c.JSON(200, gin.H{"message": "error", "data": "创建订单失败"})
 		return
 	}
 	c.JSON(200, gin.H{

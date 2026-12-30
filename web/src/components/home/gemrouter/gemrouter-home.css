@@ -21,10 +21,6 @@
   padding-top: 0;
 }
 
-.gr-home section[id] {
-  scroll-margin-top: 88px;
-}
-
 /* The iframe-era .hd header is replaced by the shared host .head chrome. */
 /* Host vgSpec redefines .btn-p for its own pages; restore the home primary. */
 /* Home prototype .hd-in was the iframe header's own container (1720/100px).
@@ -102,13 +98,11 @@
   flex-wrap: wrap;
 }
 
-html[data-skin='light']
-  .gr-home
-  :is(
-    .cta-a .btn:not(.btn-p),
-    .hero-cta .btn:not(.btn-p),
-    .hr .btn:not(.btn-p)
-  ) {
+html[data-skin='light'] .gr-home :is(
+  .cta-a .btn:not(.btn-p),
+  .hero-cta .btn:not(.btn-p),
+  .hr .btn:not(.btn-p)
+) {
   border-width: 1px !important;
   border-color: rgba(10, 18, 32, 0.28) !important;
   color: #0b1220 !important;

@@ -71,38 +71,10 @@ func formatWaffoAmount(amount float64, currency string) string {
 }
 
 type WaffoPayRequest struct {
-	service.RechargePlanRequest
 	Amount         float64 `json:"amount"`
 	PayMethodIndex *int    `json:"pay_method_index"` // 服务端支付方式列表的索引，nil 表示由 Waffo 自动选择
 	PayMethodType  string  `json:"pay_method_type"`  // Deprecated: 兼容旧前端，优先使用 pay_method_index
 	PayMethodName  string  `json:"pay_method_name"`  // Deprecated: 兼容旧前端，优先使用 pay_method_index
-}
-
-func RequestWaffoAmount(c *gin.Context) {
-	if !setting.WaffoEnabled {
-		c.JSON(200, gin.H{"message": "error", "data": "Waffo 支付未启用"})
-		return
-	}
-	var req WaffoPayRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(200, gin.H{"message": "error", "data": "参数错误"})
-		return
-	}
-	if topupRequestAmount(req.Amount, req.RechargePlanRequest) < float64(setting.WaffoMinTopUp) {
-		c.JSON(200, gin.H{"message": "error", "data": "充值数量不能小于 " + strconv.Itoa(setting.WaffoMinTopUp)})
-		return
-	}
-	group, err := model.GetUserGroup(c.GetInt("id"), true)
-	if err != nil {
-		c.JSON(200, gin.H{"message": "error", "data": "获取用户分组失败"})
-		return
-	}
-	quote, err := buildTopupQuoteWithPlan(req.Amount, group, topupCurrencyUSD, req.RechargePlanRequest)
-	if err != nil {
-		c.JSON(200, gin.H{"message": "error", "data": err.Error()})
-		return
-	}
-	c.JSON(200, gin.H{"message": "success", "data": quote})
 }
 
 // RequestWaffoPay 创建 Waffo 支付订单
@@ -118,7 +90,7 @@ func RequestWaffoPay(c *gin.Context) {
 		return
 	}
 	waffoMinTopup := float64(setting.WaffoMinTopUp)
-	if topupRequestAmount(req.Amount, req.RechargePlanRequest) < waffoMinTopup {
+	if req.Amount < waffoMinTopup {
 		c.JSON(200, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能小于 %.0f", waffoMinTopup)})
 		return
 	}
@@ -163,12 +135,9 @@ func RequestWaffoPay(c *gin.Context) {
 	// resolvedPayMethodType/Name 为空时，Waffo 自动选择支付方式
 
 	group, _ := model.GetUserGroup(id, true)
-	quote, err := buildTopupQuoteWithPlan(req.Amount, group, topupCurrencyUSD, req.RechargePlanRequest)
+	quote, err := buildTopupQuote(req.Amount, group, topupCurrencyUSD)
 	if err != nil {
 		c.JSON(200, gin.H{"message": "error", "data": err.Error()})
-		return
-	}
-	if !validatePlanPaymentRequest(c, req.RechargePlanRequest, quote) {
 		return
 	}
 	payMoney := quote.PayAmount
@@ -184,7 +153,7 @@ func RequestWaffoPay(c *gin.Context) {
 	// 创建本地订单
 	topUp := &model.TopUp{
 		UserId:        id,
-		Amount:        topupOrderAmount(req.Amount, quote),
+		Amount:        req.Amount,
 		Money:         payMoney,
 		InputAmount:   quote.InputAmount,
 		InputCurrency: quote.InputCurrency,
@@ -195,7 +164,9 @@ func RequestWaffoPay(c *gin.Context) {
 		CreateTime:    time.Now().Unix(),
 		Status:        common.TopUpStatusPending,
 	}
-	if !insertTopupOrder(c, req.RechargePlanRequest, topUp, quote) {
+	if err := topUp.Insert(); err != nil {
+		log.Printf("Waffo 创建本地订单失败: %v", err)
+		c.JSON(200, gin.H{"message": "error", "data": "创建订单失败"})
 		return
 	}
 

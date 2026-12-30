@@ -52,3 +52,7 @@ docs/项目前后端架构与二开指南.md
 
 tests/node_modules/
 
+!web/reference/gemrouter/host/scripts/
+web/reference/gemrouter/host/scripts/*
+!web/reference/gemrouter/host/scripts/authJs.js
+

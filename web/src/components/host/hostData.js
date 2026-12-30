@@ -16,7 +16,7 @@ import {
   esc,
   categoryOf,
   vendorOf,
-  priceOf,
+  channelPriceOf,
   RANK_PERIODS,
   RANK_CATEGORIES,
 } from './hostMath';
@@ -54,13 +54,22 @@ function responseStatus(error) {
 }
 
 export function isFeatureDisabled(error) {
-  return responseStatus(error) === 404 &&
-    (error?.response?.data?.feature_enabled === false || error?.payload?.feature_enabled === false);
+  return (
+    responseStatus(error) === 404 &&
+    (error?.response?.data?.feature_enabled === false ||
+      error?.payload?.feature_enabled === false)
+  );
 }
 
 function isRetryable(error) {
   const status = responseStatus(error);
-  return !status || status === 408 || status === 425 || status === 429 || status >= 500;
+  return (
+    !status ||
+    status === 408 ||
+    status === 425 ||
+    status === 429 ||
+    status >= 500
+  );
 }
 
 export function getRetryDelay(error, attempt) {
@@ -113,7 +122,12 @@ async function waitForRetry(error, attempt, signal) {
 }
 
 export async function getJson(url, config = {}) {
-  const { retries = DEFAULT_RETRY_LIMIT, signal, ...requestConfig } = config;
+  const {
+    retries = DEFAULT_RETRY_LIMIT,
+    signal,
+    rawPayload = false,
+    ...requestConfig
+  } = config;
   for (let attempt = 0; ; attempt += 1) {
     try {
       const response = await API.get(url, {
@@ -128,9 +142,10 @@ export async function getJson(url, config = {}) {
         error.payload = payload;
         throw error;
       }
-      return payload?.data ?? payload;
+      return rawPayload ? payload : (payload?.data ?? payload);
     } catch (error) {
-      if (signal?.aborted || attempt >= retries || !isRetryable(error)) throw error;
+      if (signal?.aborted || attempt >= retries || !isRetryable(error))
+        throw error;
       await waitForRetry(error, attempt, signal);
     }
   }
@@ -168,7 +183,10 @@ export function hostErrorMessage(error, fallback = '操作未完成，请稍后�
   const status = responseStatus(error);
   if (status === 401) return '登录状态已失效，请重新登录';
   if (status === 403) return '当前账号没有执行此操作的权限';
-  if (status === 404) return isFeatureDisabled(error) ? '当前功能未开放' : '请求的内容不存在或已下线';
+  if (status === 404)
+    return isFeatureDisabled(error)
+      ? '当前功能未开放'
+      : '请求的内容不存在或已下线';
   if (status === 429) return '请求较频繁，正在自动恢复';
   if (status >= 500) return '服务暂不可用，请稍后重试';
   if (error?.response) return fallback;
@@ -184,11 +202,18 @@ export function syncMarketHeadline() {
   try {
     zh = localStorage.getItem('gr-lang-v5') !== 'en';
   } catch {}
-  const countText = typeof count === 'undefined'
-    ? zh ? '模型加载中，' : 'Loading models,'
-    : count === null
-      ? zh ? '模型数量未知，' : 'Model count unavailable,'
-      : zh ? `${count} 个模型，` : `${count} ${count === 1 ? 'model' : 'models'},`;
+  const countText =
+    typeof count === 'undefined'
+      ? zh
+        ? '模型加载中，'
+        : 'Loading models,'
+      : count === null
+        ? zh
+          ? '模型数量未知，'
+          : 'Model count unavailable,'
+        : zh
+          ? `${count} 个模型，`
+          : `${count} ${count === 1 ? 'model' : 'models'},`;
   const emphasis = document.createElement('em');
   emphasis.textContent = zh ? '实际付的钱' : 'what you actually pay';
   heading.replaceChildren(
@@ -205,25 +230,47 @@ export function syncMarketHeadline() {
   }
   const crumb = document.querySelector('#p-market .phead .crumb');
   if (crumb?.lastChild?.nodeType === Node.TEXT_NODE) {
-    crumb.lastChild.nodeValue = zh ? '价格透明 · 按量计费' : 'Transparent pricing · Pay as you go';
+    crumb.lastChild.nodeValue = zh
+      ? '价格透明 · 按量计费'
+      : 'Transparent pricing · Pay as you go';
   }
   const meta = document.querySelectorAll('#p-market .phead .pmeta > span');
   if (meta[0]) {
-    meta[0].textContent = typeof count === 'number'
-      ? zh ? `${count} 个模型` : `${count} models`
-      : count === null
-        ? zh ? '模型数量未知' : 'Model count unavailable'
-        : zh ? '模型加载中' : 'Loading models';
+    meta[0].textContent =
+      typeof count === 'number'
+        ? zh
+          ? `${count} 个模型`
+          : `${count} models`
+        : count === null
+          ? zh
+            ? '模型数量未知'
+            : 'Model count unavailable'
+          : zh
+            ? '模型加载中'
+            : 'Loading models';
   }
   if (meta[1]) {
-    meta[1].textContent = typeof vendorCount === 'number'
-      ? zh ? `${vendorCount} 家供应商` : `${vendorCount} providers`
-      : vendorCount === null
-        ? zh ? '供应商数量未知' : 'Provider count unavailable'
-        : zh ? '供应商加载中' : 'Loading providers';
+    meta[1].textContent =
+      typeof vendorCount === 'number'
+        ? zh
+          ? `${vendorCount} 家供应商`
+          : `${vendorCount} providers`
+        : vendorCount === null
+          ? zh
+            ? '供应商数量未知'
+            : 'Provider count unavailable'
+          : zh
+            ? '供应商加载中'
+            : 'Loading providers';
   }
-  if (meta[2]) meta[2].textContent = zh ? '文本 · 图片 · 视频 · 音频 · 嵌入' : 'Text · Image · Video · Audio · Embeddings';
-  if (meta[3]) meta[3].textContent = zh ? '计费单位 / 百万 token' : 'Billing unit / 1M tokens';
+  if (meta[2])
+    meta[2].textContent = zh
+      ? '文本 · 图片 · 视频 · 音频 · 嵌入'
+      : 'Text · Image · Video · Audio · Embeddings';
+  if (meta[3])
+    meta[3].textContent = zh
+      ? '计费单位 / 百万 token'
+      : 'Billing unit / 1M tokens';
 }
 
 async function loadMarket() {
@@ -232,7 +279,10 @@ async function loadMarket() {
   window.__grMarket.setData([], undefined, {
     demo: { zh: '加载中', en: 'loading' },
     empty: { zh: '正在加载模型…', en: 'Loading models…' },
-    note: { zh: '正在读取平台计费配置。', en: 'Loading live billing configuration.' },
+    note: {
+      zh: '正在读取平台计费配置。',
+      en: 'Loading live billing configuration.',
+    },
     up: { zh: '供应商加载中', en: 'Loading providers' },
     counts: {},
   });
@@ -241,8 +291,10 @@ async function loadMarket() {
   syncMarketHeadline();
   setRegionState('#mkxCards', 'loading');
   try {
-    const list = await getJson('/api/pricing');
+    const payload = await getJson('/api/pricing', { rawPayload: true });
     if (!isLatestRequest('market', version)) return;
+    const list = payload?.data;
+    const groupRatio = payload?.group_ratio || {};
     if (!Array.isArray(list)) throw new Error('Invalid pricing response');
     const vendors = {};
     const counts = { all: list.length };
@@ -251,13 +303,11 @@ async function loadMarket() {
       vendors[vendor.key] = { zh: vendor.name, en: vendor.name };
       const category = categoryOf(m);
       counts[category] = (counts[category] || 0) + 1;
-      const { input, output } = priceOf(m);
+      const { input, output, officialInput, officialOutput } = channelPriceOf(
+        m,
+        groupRatio,
+      );
       const channels = Array.isArray(m.channel_list) ? m.channel_list : [];
-      const discount = channels.reduce((acc, ch) => {
-        const d = Number(ch.price_discount_percent || 100);
-        return d > 0 && d < acc ? d : acc;
-      }, 100);
-      const listFactor = discount < 100 ? 100 / discount : 1;
       const ttft = channels.reduce((acc, ch) => {
         const v = Number(ch.test_response_time_ms || 0);
         return v > 0 && (acc === 0 || v < acc) ? v : acc;
@@ -265,12 +315,14 @@ async function loadMarket() {
       return {
         id: m.model_name,
         name: m.model_name,
-        mark: String(m.model_name || '—').slice(0, 2).toUpperCase(),
+        mark: String(m.model_name || '—')
+          .slice(0, 2)
+          .toUpperCase(),
         vk: vendor.key,
         i: input,
         o: output,
-        oi: input * listFactor,
-        oo: output * listFactor,
+        oi: officialInput,
+        oo: officialOutput,
         up: '—',
         ttft: ttft ? String(ttft) : '—',
         ctx: m.context_length || '—',
@@ -283,10 +335,13 @@ async function loadMarket() {
 
     window.__grMarket.setData(data, vendors, {
       demo: { zh: '实时数据', en: 'live' },
-      empty: { zh: '当前没有可展示的模型。', en: 'No models are currently available.' },
+      empty: {
+        zh: '当前没有可展示的模型。',
+        en: 'No models are currently available.',
+      },
       note: {
-        zh: '数据来自平台计费配置：价格为每百万 token 的美元价，折数按渠道折扣换算。',
-        en: 'Live billing configuration. Prices are USD per million tokens; discounts follow channel pricing.',
+        zh: '数据来自平台计费配置：价格为每百万 token 的美元价，折数按实际售价与官方价换算。',
+        en: 'Live billing configuration. Prices are USD per million tokens; discounts compare sale and official prices.',
       },
       up: {
         zh: `${Object.keys(vendors).length} 家供应商`,
@@ -301,8 +356,14 @@ async function loadMarket() {
   } catch (error) {
     window.__grMarket.setData([], undefined, {
       demo: { zh: '加载失败', en: 'error' },
-      empty: { zh: '模型加载失败，请刷新后重试。', en: 'Could not load models. Refresh to retry.' },
-      note: { zh: hostErrorMessage(error, '计费配置读取失败'), en: 'Live pricing is unavailable.' },
+      empty: {
+        zh: '模型加载失败，请刷新后重试。',
+        en: 'Could not load models. Refresh to retry.',
+      },
+      note: {
+        zh: hostErrorMessage(error, '计费配置读取失败'),
+        en: 'Live pricing is unavailable.',
+      },
       up: { zh: '供应商未知', en: 'Providers unavailable' },
       counts: {},
     });
@@ -310,7 +371,8 @@ async function loadMarket() {
     window.__grMarketVendorCount = null;
     syncMarketHeadline();
   } finally {
-    if (isLatestRequest('market', version)) setRegionState('#mkxCards', 'ready');
+    if (isLatestRequest('market', version))
+      setRegionState('#mkxCards', 'ready');
   }
 }
 
@@ -321,7 +383,10 @@ async function loadRankings() {
   if (!document.getElementById('p-rank')) return;
   const version = beginRequest('rank');
   const tbody = document.querySelector('#p-rank .tbl tbody');
-  setRows(tbody, '<tr><td colspan="7" style="padding:22px 0;color:var(--muted)">正在加载排行榜…</td></tr>');
+  setRows(
+    tbody,
+    '<tr><td colspan="7" style="padding:22px 0;color:var(--muted)">正在加载排行榜…</td></tr>',
+  );
   setRegionState('#p-rank .dash-grid .panel:first-child .panel-b', 'loading');
   setRegionState('#p-rank .dash-grid .panel:last-child .panel-b', 'loading');
   try {
@@ -329,75 +394,97 @@ async function loadRankings() {
       `/api/rankings?period=${rankState.period}&category=${rankState.category}`,
     );
     if (!isLatestRequest('rank', version)) return;
-    if (!data || !Array.isArray(data.models)) throw new Error('排行榜响应格式无效');
+    if (!data || !Array.isArray(data.models))
+      throw new Error('排行榜响应格式无效');
     const models = data.models;
-    const valueHeader = document.querySelector('#p-rank .tbl thead th:nth-child(4)');
+    const valueHeader = document.querySelector(
+      '#p-rank .tbl thead th:nth-child(4)',
+    );
     if (valueHeader) valueHeader.textContent = '计费 Token';
-    setRows(tbody, models.length
-      ? models
-          .slice(0, 20)
-          .map((m, index) => {
-            const rank = Number(m.rank || index + 1);
-            const previous = Number(m.previous_rank || 0);
-            const delta = previous > 0 ? previous - rank : null;
-            const badge =
-              delta == null
-                ? '<span class="badge">—</span>'
-                : delta > 0
-                  ? `<span class="badge ok">↑ ${delta} 位</span>`
-                  : delta < 0
-                    ? `<span class="badge warn">↓ ${Math.abs(delta)} 位</span>`
-                    : '<span class="badge">持平</span>';
-            return `<tr><td class="mono">${String(rank).padStart(2, '0')}</td>`
-              + `<td>${esc(m.model_name)}<span class="mid">${esc(m.category || '—')}</span></td>`
-              + `<td>${esc(m.vendor_name_en || m.vendor || '—')}</td>`
-              + `<td class="mono">${Number(m.total_tokens || 0).toLocaleString('en-US')}</td>`
-              + '<td class="mono">—</td><td class="mono">—</td>'
-              + `<td>${badge}</td></tr>`;
-          })
-          .join('')
-      : '<tr><td colspan="7" style="padding:22px 0;color:var(--muted)">该周期暂无调用数据</td></tr>');
-  const sharePanel = document.querySelector(
-    '#p-rank .dash-grid .panel:first-child .panel-b',
-  );
-  const shares = data?.vendors || data?.vendor_shares || [];
-  if (sharePanel && Array.isArray(shares) && !shares.length) {
-    setHtml(sharePanel, '<div class="empty">该周期暂无供应商数据</div>');
-  }
-  if (sharePanel && Array.isArray(shares) && shares.length) {
-    setHtml(sharePanel, shares
-      .slice(0, 5)
-      .map(
-        (v) =>
-          `<div><div class="side-row" style="border:0;padding:0"><span>${esc(v.vendor_name_en || v.vendor || v.name)}</span><b>${Number(v.share || 0).toFixed(1)}%</b></div>`
-          + `<div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:${Math.min(100, Number(v.share || 0))}%;background:var(--navy)"></i></div></div>`,
-      )
-      .join(''));
-  }
-  const moversPanel = document.querySelector(
-    '#p-rank .dash-grid .panel:last-child .panel-b',
-  );
-  const movers = [...(data?.top_movers || []), ...(data?.top_droppers || [])];
-  if (moversPanel && !movers.length) {
-    setHtml(moversPanel, '<div class="empty">该周期暂无排名变动</div>');
-  }
-  if (moversPanel && movers.length) {
-    const rows = movers
-      .slice(0, 4)
-      .map((m) => {
-        const rawDelta = m.rank_delta ?? m.delta;
-        const delta = rawDelta == null ? null : Number(rawDelta);
-        const arrow = delta == null ? '·' : delta > 0 ? '↑' : delta < 0 ? '↓' : '·';
-        const label = delta == null ? '—' : `${delta > 0 ? '+' : ''}${delta} 位`;
-        return `<div class="side-row"><span>${arrow} ${esc(m.model_name)}</span><b>${label}</b></div>`;
-      })
-      .join('');
-    setHtml(moversPanel, rows + '<div class="note">排名只反映平台内调用结构，不代表模型能力的绝对高低。</div>');
-  }
-    const demoTag = document.querySelector('#p-rank .phead .pmeta > span:first-child');
+    setRows(
+      tbody,
+      models.length
+        ? models
+            .slice(0, 20)
+            .map((m, index) => {
+              const rank = Number(m.rank || index + 1);
+              const previous = Number(m.previous_rank || 0);
+              const delta = previous > 0 ? previous - rank : null;
+              const badge =
+                delta == null
+                  ? '<span class="badge">—</span>'
+                  : delta > 0
+                    ? `<span class="badge ok">↑ ${delta} 位</span>`
+                    : delta < 0
+                      ? `<span class="badge warn">↓ ${Math.abs(delta)} 位</span>`
+                      : '<span class="badge">持平</span>';
+              return (
+                `<tr><td class="mono">${String(rank).padStart(2, '0')}</td>` +
+                `<td>${esc(m.model_name)}<span class="mid">${esc(m.category || '—')}</span></td>` +
+                `<td>${esc(m.vendor_name_en || m.vendor || '—')}</td>` +
+                `<td class="mono">${Number(m.total_tokens || 0).toLocaleString('en-US')}</td>` +
+                '<td class="mono">—</td><td class="mono">—</td>' +
+                `<td>${badge}</td></tr>`
+              );
+            })
+            .join('')
+        : '<tr><td colspan="7" style="padding:22px 0;color:var(--muted)">该周期暂无调用数据</td></tr>',
+    );
+    const sharePanel = document.querySelector(
+      '#p-rank .dash-grid .panel:first-child .panel-b',
+    );
+    const shares = data?.vendors || data?.vendor_shares || [];
+    if (sharePanel && Array.isArray(shares) && !shares.length) {
+      setHtml(sharePanel, '<div class="empty">该周期暂无供应商数据</div>');
+    }
+    if (sharePanel && Array.isArray(shares) && shares.length) {
+      setHtml(
+        sharePanel,
+        shares
+          .slice(0, 5)
+          .map(
+            (v) =>
+              `<div><div class="side-row" style="border:0;padding:0"><span>${esc(v.vendor_name_en || v.vendor || v.name)}</span><b>${Number(v.share || 0).toFixed(1)}%</b></div>` +
+              `<div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:${Math.min(100, Number(v.share || 0))}%;background:var(--navy)"></i></div></div>`,
+          )
+          .join(''),
+      );
+    }
+    const moversPanel = document.querySelector(
+      '#p-rank .dash-grid .panel:last-child .panel-b',
+    );
+    const movers = [...(data?.top_movers || []), ...(data?.top_droppers || [])];
+    if (moversPanel && !movers.length) {
+      setHtml(moversPanel, '<div class="empty">该周期暂无排名变动</div>');
+    }
+    if (moversPanel && movers.length) {
+      const rows = movers
+        .slice(0, 4)
+        .map((m) => {
+          const rawDelta = m.rank_delta ?? m.delta;
+          const delta = rawDelta == null ? null : Number(rawDelta);
+          const arrow =
+            delta == null ? '·' : delta > 0 ? '↑' : delta < 0 ? '↓' : '·';
+          const label =
+            delta == null ? '—' : `${delta > 0 ? '+' : ''}${delta} 位`;
+          return `<div class="side-row"><span>${arrow} ${esc(m.model_name)}</span><b>${label}</b></div>`;
+        })
+        .join('');
+      setHtml(
+        moversPanel,
+        rows +
+          '<div class="note">排名只反映平台内调用结构，不代表模型能力的绝对高低。</div>',
+      );
+    }
+    const demoTag = document.querySelector(
+      '#p-rank .phead .pmeta > span:first-child',
+    );
     if (demoTag) demoTag.textContent = '实时数据';
   } catch (error) {
-    setRows(tbody, `<tr><td colspan="7" style="padding:22px 0;color:var(--muted)">排行榜加载失败：${esc(hostErrorMessage(error, '请稍后重试'))}</td></tr>`);
+    setRows(
+      tbody,
+      `<tr><td colspan="7" style="padding:22px 0;color:var(--muted)">排行榜加载失败：${esc(hostErrorMessage(error, '请稍后重试'))}</td></tr>`,
+    );
     setHtml(
       document.querySelector('#p-rank .dash-grid .panel:first-child .panel-b'),
       '<div class="empty">供应商数据加载失败</div>',
@@ -406,7 +493,9 @@ async function loadRankings() {
       document.querySelector('#p-rank .dash-grid .panel:last-child .panel-b'),
       '<div class="empty">排名变动加载失败</div>',
     );
-    const demoTag = document.querySelector('#p-rank .phead .pmeta > span:first-child');
+    const demoTag = document.querySelector(
+      '#p-rank .phead .pmeta > span:first-child',
+    );
     if (demoTag) demoTag.textContent = '加载失败';
   } finally {
     if (isLatestRequest('rank', version)) {
@@ -448,23 +537,37 @@ function setText(selector, value) {
 export async function loadConsoleSummary(options = {}) {
   const version = beginRequest('summary');
   const cachedUser = options.user;
-  const self = cachedUser?.id != null && cachedUser?.quota != null
-    ? cachedUser
-    : await getJson('/api/user/self');
+  const self =
+    cachedUser?.id != null && cachedUser?.quota != null
+      ? cachedUser
+      : await getJson('/api/user/self');
   if (!isLatestRequest('summary', version) || !self) return;
   setText('#cs-dashboard .kcards .kcard:nth-child(1) .v', money(self.quota));
-  setText('#cs-dashboard .kcards .kcard:nth-child(2) .v', money(self.used_quota));
+  setText(
+    '#cs-dashboard .kcards .kcard:nth-child(2) .v',
+    money(self.used_quota),
+  );
   setText('#cs-dashboard .kcards .kcard:nth-child(3) .v', '—');
-  setText('#cs-dashboard .kcards .kcard:nth-child(3) .s', '当前接口未提供请求数');
+  setText(
+    '#cs-dashboard .kcards .kcard:nth-child(3) .s',
+    '当前接口未提供请求数',
+  );
   setText('#cs-topup .cn-card:nth-child(1) .v', money(self.quota));
   setText('#cs-topup .cn-card:nth-child(2) .v', money(self.used_quota));
   setText('#cs-topup .cn-card:nth-child(3) .v', '—');
   setText('#cs-topup .cn-card:nth-child(3) .s', '当前接口未提供请求数');
   setText('#cs-personal .st-h', self.username || '—');
-  setText('#cs-personal .st-ava span', String(self.username || 'U').slice(0, 1).toUpperCase());
+  setText(
+    '#cs-personal .st-ava span',
+    String(self.username || 'U')
+      .slice(0, 1)
+      .toUpperCase(),
+  );
   setText('#cs-personal .st-hero-sub .mono', `ID ${self.id}`);
   setText('#cs-personal .st-bal b', money(self.quota));
-  const bindingValues = document.querySelectorAll('#cs-personal .st-tile .st-tl .mono');
+  const bindingValues = document.querySelectorAll(
+    '#cs-personal .st-tile .st-tl .mono',
+  );
   if (bindingValues[0]) bindingValues[0].textContent = self.email || '未绑定';
   if (bindingValues[1]) bindingValues[1].textContent = self.phone || '未绑定';
   const trialBalance = document.querySelector('#p-trial .tr-cost');
@@ -487,7 +590,9 @@ export async function loadConsoleSummary(options = {}) {
     if (value) value.textContent = money(self.quota);
   }
   const trialNote = document.querySelector('#p-trial > .wrap > .note');
-  if (trialNote) trialNote.textContent = '真实请求将按当前账号计费；结果与用量以实际返回为准。';
+  if (trialNote)
+    trialNote.textContent =
+      '真实请求将按当前账号计费；结果与用量以实际返回为准。';
 
   if (options.includeActivity === false) return;
 
@@ -511,10 +616,16 @@ export async function loadConsoleSummary(options = {}) {
   }
   if (stat) {
     setText('#cs-dashboard .kcards .kcard:nth-child(3) .v', '—');
-    setText('#cs-dashboard .kcards .kcard:nth-child(3) .s', '当前接口未提供请求数');
+    setText(
+      '#cs-dashboard .kcards .kcard:nth-child(3) .s',
+      '当前接口未提供请求数',
+    );
     setText('#cs-log .cn-cards .cn-card:nth-child(1) .v', money(stat.quota));
     setText('#cs-log .cn-cards .cn-card:nth-child(2) .v', '—');
-    setText('#cs-log .cn-cards .cn-card:nth-child(2) .s', '当前接口未提供请求数');
+    setText(
+      '#cs-log .cn-cards .cn-card:nth-child(2) .s',
+      '当前接口未提供请求数',
+    );
     setText(
       '#cs-log .cn-cards .cn-card:nth-child(3) .v',
       stat.rpm == null ? '—' : Number(stat.rpm).toFixed(1),
@@ -529,8 +640,14 @@ export async function loadConsoleSummary(options = {}) {
       if (title === '性能指标') {
         const value = card.querySelector('.v');
         const sub = card.querySelector('.s');
-        if (value) value.textContent = stat.rpm == null ? '—' : `${Number(stat.rpm).toFixed(1)} RPM`;
-        if (sub) sub.textContent = stat.tpm == null ? '平均 TPM —' : `平均 TPM ${Number(stat.tpm).toFixed(1)}`;
+        if (value)
+          value.textContent =
+            stat.rpm == null ? '—' : `${Number(stat.rpm).toFixed(1)} RPM`;
+        if (sub)
+          sub.textContent =
+            stat.tpm == null
+              ? '平均 TPM —'
+              : `平均 TPM ${Number(stat.tpm).toFixed(1)}`;
       }
     });
   }
@@ -546,8 +663,8 @@ export async function loadConsoleSummary(options = {}) {
     const quotaSeries = rows.map(
       (r) => +((r.quota || r.Quota || 0) / QUOTA_PER_DOLLAR).toFixed(2),
     );
-    const tokenSeries = rows.map((r) =>
-      +(((r.tokens || r.Tokens || r.token || 0) / 1e6) || 0).toFixed(2),
+    const tokenSeries = rows.map(
+      (r) => +((r.tokens || r.Tokens || r.token || 0) / 1e6 || 0).toFixed(2),
     );
     window.__tbChart.setOption({
       xAxis: { data: labels },
@@ -571,15 +688,25 @@ export async function loadConsoleSummary(options = {}) {
       if (sub) sub.textContent = '当前接口未提供该统计';
     }
     const sub = card.querySelector('.s');
-    if (title === '密钥管理' && sub) sub.textContent = '请在密钥管理页查看实时状态';
-    if (title === '调用记录' && sub) sub.textContent = '当前接口未提供今日调用次数';
-    if (title === '钱包管理' && sub) sub.textContent = `余额 ${money(self.quota)}`;
-    if (title === '发票管理' && sub) sub.textContent = '可开票金额以发票页实时汇总为准';
+    if (title === '密钥管理' && sub)
+      sub.textContent = '请在密钥管理页查看实时状态';
+    if (title === '调用记录' && sub)
+      sub.textContent = '当前接口未提供今日调用次数';
+    if (title === '钱包管理' && sub)
+      sub.textContent = `余额 ${money(self.quota)}`;
+    if (title === '发票管理' && sub)
+      sub.textContent = '可开票金额以发票页实时汇总为准';
     if (title === '资源消耗') {
       const value = card.querySelector('.v');
       const sub = card.querySelector('.s');
-      if (value) value.textContent = days === null ? '—' : `${(totals.tokens / 1e6).toFixed(1)} M`;
-      if (sub) sub.textContent = days === null ? '趋势数据暂不可用' : `所选周期 token · 额度 ${money(totals.quota)}`;
+      if (value)
+        value.textContent =
+          days === null ? '—' : `${(totals.tokens / 1e6).toFixed(1)} M`;
+      if (sub)
+        sub.textContent =
+          days === null
+            ? '趋势数据暂不可用'
+            : `所选周期 token · 额度 ${money(totals.quota)}`;
     }
   });
   const distribution = document.querySelector(
@@ -593,41 +720,53 @@ export async function loadConsoleSummary(options = {}) {
 export async function loadConsoleTokens() {
   const tbody = document.querySelector('#cs-token .tbl tbody');
   if (!tbody) return;
-  setRows(tbody, '<tr><td colspan="10" style="padding:22px 0;color:var(--muted)">正在加载密钥…</td></tr>');
+  setRows(
+    tbody,
+    '<tr><td colspan="10" style="padding:22px 0;color:var(--muted)">正在加载密钥…</td></tr>',
+  );
   const data = await getJson('/api/token/?p=1&page_size=50');
   const items = data?.items || data || [];
   if (!Array.isArray(items)) throw new Error('密钥响应格式无效');
-  setRows(tbody, items.length
-    ? items
-        .map((t) => {
-          const enabled = t.status === 1;
-          const expired =
-            t.expired_time && t.expired_time > 0 && t.expired_time * 1000 < Date.now();
-          const status = enabled
-            ? '<span class="dot"></span>启用'
-            : '<span class="dot w"></span>禁用';
-          const quota = t.unlimited_quota ? '无限额度' : money(t.remain_quota);
-          const expiry =
-            !t.expired_time || t.expired_time <= 0
-              ? '永不'
-              : expired
-                ? '已过期'
-                : new Date(t.expired_time * 1000).toLocaleDateString('zh-CN');
-          const created = t.created_time
-            ? new Date(t.created_time * 1000).toLocaleDateString('zh-CN')
-            : '—';
-          return `<tr><td>${esc(t.name)}</td><td>${status}</td>`
-            + `<td class="mono">sk-…${esc(String(t.key || '').slice(-4))}</td>`
-            + `<td>${quota}</td><td>${esc(t.group || 'default')}</td>`
-            + `<td>${t.model_limits_enabled ? '限制模型' : '继承分组'}</td>`
-            + `<td>${t.subnet ? '网段限制' : '无限制'}</td>`
-            + `<td class="mono">${expiry}</td><td class="mono">${created}</td>`
-            + `<td><button class="chip" data-token-edit="${t.id}">编辑</button>`
-            + `<button class="chip" data-token-toggle="${t.id}">${enabled ? '停用' : '启用'}</button>`
-            + `<button class="chip" data-token-delete="${t.id}">删除</button></td></tr>`;
-        })
-        .join('')
-    : '<tr><td colspan="10" style="padding:22px 0;color:var(--muted)">暂无密钥</td></tr>');
+  setRows(
+    tbody,
+    items.length
+      ? items
+          .map((t) => {
+            const enabled = t.status === 1;
+            const expired =
+              t.expired_time &&
+              t.expired_time > 0 &&
+              t.expired_time * 1000 < Date.now();
+            const status = enabled
+              ? '<span class="dot"></span>启用'
+              : '<span class="dot w"></span>禁用';
+            const quota = t.unlimited_quota
+              ? '无限额度'
+              : money(t.remain_quota);
+            const expiry =
+              !t.expired_time || t.expired_time <= 0
+                ? '永不'
+                : expired
+                  ? '已过期'
+                  : new Date(t.expired_time * 1000).toLocaleDateString('zh-CN');
+            const created = t.created_time
+              ? new Date(t.created_time * 1000).toLocaleDateString('zh-CN')
+              : '—';
+            return (
+              `<tr><td>${esc(t.name)}</td><td>${status}</td>` +
+              `<td class="mono">sk-…${esc(String(t.key || '').slice(-4))}</td>` +
+              `<td>${quota}</td><td>${esc(t.group || 'default')}</td>` +
+              `<td>${t.model_limits_enabled ? '限制模型' : '继承分组'}</td>` +
+              `<td>${t.subnet ? '网段限制' : '无限制'}</td>` +
+              `<td class="mono">${expiry}</td><td class="mono">${created}</td>` +
+              `<td><button class="chip" data-token-edit="${t.id}">编辑</button>` +
+              `<button class="chip" data-token-toggle="${t.id}">${enabled ? '停用' : '启用'}</button>` +
+              `<button class="chip" data-token-delete="${t.id}">删除</button></td></tr>`
+            );
+          })
+          .join('')
+      : '<tr><td colspan="10" style="padding:22px 0;color:var(--muted)">暂无密钥</td></tr>',
+  );
   return items;
 }
 
@@ -638,11 +777,22 @@ export async function loadConsoleLogs(params = {}) {
     page_size: '20',
     type: String(params.type || 0),
   });
-  for (const key of ['start_timestamp', 'end_timestamp', 'token_name', 'model_name', 'group', 'request_id']) {
-    if (params[key] != null && String(params[key]).trim()) query.set(key, String(params[key]).trim());
+  for (const key of [
+    'start_timestamp',
+    'end_timestamp',
+    'token_name',
+    'model_name',
+    'group',
+    'request_id',
+  ]) {
+    if (params[key] != null && String(params[key]).trim())
+      query.set(key, String(params[key]).trim());
   }
   const tbody = document.querySelector('#cs-log .tbl tbody');
-  setRows(tbody, '<tr><td colspan="10" style="padding:22px 0;color:var(--muted)">正在加载调用记录…</td></tr>');
+  setRows(
+    tbody,
+    '<tr><td colspan="10" style="padding:22px 0;color:var(--muted)">正在加载调用记录…</td></tr>',
+  );
   const data = await getJson(`/api/log/self?${query}`);
   if (!isLatestRequest('logs', version)) return;
   const items = data?.items || [];
@@ -651,8 +801,11 @@ export async function loadConsoleLogs(params = {}) {
   const updateFilterOptions = (select, label, values, selected) => {
     if (!select) return;
     select.replaceChildren(new Option(label, ''));
-    [...new Set(values.filter(Boolean))].forEach((value) => select.add(new Option(value, value)));
-    if ([...select.options].some((option) => option.value === selected)) select.value = selected;
+    [...new Set(values.filter(Boolean))].forEach((value) =>
+      select.add(new Option(value, value)),
+    );
+    if ([...select.options].some((option) => option.value === selected))
+      select.value = selected;
   };
   updateFilterOptions(
     logSelects[1],
@@ -666,26 +819,36 @@ export async function loadConsoleLogs(params = {}) {
     items.map((item) => item.group),
     params.group || logSelects[2]?.value,
   );
-  setRows(tbody, items.length
-    ? items
-        .map((l) => {
-          const time = new Date(l.created_at * 1000).toLocaleTimeString('zh-CN', {
-            hour12: false,
-          });
-          const type = l.type === 1 ? '充值' : '消耗';
-          return `<tr><td class="mono">${time}</td><td>${type}</td>`
-            + `<td>${esc(l.token_name || '—')}</td><td>${esc(l.group || 'default')}</td>`
-            + `<td>${esc(l.model_name || '—')}</td>`
-            + `<td class="mono">${l.use_time ? l.use_time + ' s' : '—'}</td>`
-            + `<td class="mono">${Number(l.prompt_tokens || 0).toLocaleString('en-US')}</td>`
-            + `<td class="mono">${Number(l.completion_tokens || 0).toLocaleString('en-US')}</td>`
-            + `<td class="mono">${money(l.quota)}</td>`
-            + `<td><button class="chip" data-log-detail="${items.indexOf(l)}">查看</button></td></tr>`;
-        })
-        .join('')
-    : '<tr><td colspan="10" style="padding:22px 0;color:var(--muted)">暂无调用记录</td></tr>');
+  setRows(
+    tbody,
+    items.length
+      ? items
+          .map((l) => {
+            const time = new Date(l.created_at * 1000).toLocaleTimeString(
+              'zh-CN',
+              {
+                hour12: false,
+              },
+            );
+            const type = l.type === 1 ? '充值' : '消耗';
+            return (
+              `<tr><td class="mono">${time}</td><td>${type}</td>` +
+              `<td>${esc(l.token_name || '—')}</td><td>${esc(l.group || 'default')}</td>` +
+              `<td>${esc(l.model_name || '—')}</td>` +
+              `<td class="mono">${l.use_time ? l.use_time + ' s' : '—'}</td>` +
+              `<td class="mono">${Number(l.prompt_tokens || 0).toLocaleString('en-US')}</td>` +
+              `<td class="mono">${Number(l.completion_tokens || 0).toLocaleString('en-US')}</td>` +
+              `<td class="mono">${money(l.quota)}</td>` +
+              `<td><button class="chip" data-log-detail="${items.indexOf(l)}">查看</button></td></tr>`
+            );
+          })
+          .join('')
+      : '<tr><td colspan="10" style="padding:22px 0;color:var(--muted)">暂无调用记录</td></tr>',
+  );
   const total = data?.total || 0;
-  const note = document.querySelector('#cs-log .panel-b .note span:first-child');
+  const note = document.querySelector(
+    '#cs-log .panel-b .note span:first-child',
+  );
   if (note) note.textContent = `总计 ${total} 条 · 每页 20 条`;
   const pageLabel = document.querySelector('#cs-log .panel-b .note span.mono');
   if (pageLabel) {
@@ -694,7 +857,10 @@ export async function loadConsoleLogs(params = {}) {
   window.__grConsoleLogPage = { page: Number(params.page || 1), total };
 }
 
-export function initHostData(route = window.GR_currentRoute, currentUser = null) {
+export function initHostData(
+  route = window.GR_currentRoute,
+  currentUser = null,
+) {
   if (!route) return;
   if (route.page === 'market') loadMarket();
   if (route.page === 'rank') {
@@ -711,26 +877,33 @@ export function initHostData(route = window.GR_currentRoute, currentUser = null)
       user: currentUser,
       includeActivity: route.sub === 'dashboard',
     });
-    summary.then(() => {
-      if (!isLatestRequest('summary', summaryVersion)) return;
-      if (route.sub === 'dashboard') setRegionState('#cs-dashboard', 'ready');
-      if (route.sub === 'topup') setRegionState('#cs-topup .cn-cards', 'ready');
-    }).catch((error) => {
-      if (!isLatestRequest('summary', summaryVersion)) return;
-      console.error('[gemrouter-host] account summary unavailable', error);
-      const target = route.sub === 'dashboard' ? '#cs-dashboard' : '#cs-topup .cn-cards';
-      if (route.sub !== 'personal') setRegionState(target, 'unavailable', '账户数据暂不可用');
-    });
+    summary
+      .then(() => {
+        if (!isLatestRequest('summary', summaryVersion)) return;
+        if (route.sub === 'dashboard') setRegionState('#cs-dashboard', 'ready');
+        if (route.sub === 'topup')
+          setRegionState('#cs-topup .cn-cards', 'ready');
+      })
+      .catch((error) => {
+        if (!isLatestRequest('summary', summaryVersion)) return;
+        console.error('[gemrouter-host] account summary unavailable', error);
+        const target =
+          route.sub === 'dashboard' ? '#cs-dashboard' : '#cs-topup .cn-cards';
+        if (route.sub !== 'personal')
+          setRegionState(target, 'unavailable', '账户数据暂不可用');
+      });
   }
   if (route.sub === 'log') {
     setRegionState('#cs-log .cn-cards', 'loading');
-    loadConsoleLogs().then(() => {
-      setRegionState('#cs-log .cn-cards', 'ready');
-    }).catch((error) => {
-      console.error('[gemrouter-host] logs unavailable', error);
-      const tbody = document.querySelector('#cs-log .tbl tbody');
-      setRows(tbody, '<tr><td colspan="10">调用记录暂不可用</td></tr>');
-      setRegionState('#cs-log .cn-cards', 'unavailable', '调用统计暂不可用');
-    });
+    loadConsoleLogs()
+      .then(() => {
+        setRegionState('#cs-log .cn-cards', 'ready');
+      })
+      .catch((error) => {
+        console.error('[gemrouter-host] logs unavailable', error);
+        const tbody = document.querySelector('#cs-log .tbl tbody');
+        setRows(tbody, '<tr><td colspan="10">调用记录暂不可用</td></tr>');
+        setRegionState('#cs-log .cn-cards', 'unavailable', '调用统计暂不可用');
+      });
   }
 }

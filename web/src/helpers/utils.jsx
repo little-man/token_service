@@ -221,9 +221,9 @@ let showSuccessOptions = { autoClose: toastConstants.SUCCESS_TIMEOUT };
 let showInfoOptions = { autoClose: toastConstants.INFO_TIMEOUT };
 let showNoticeOptions = { autoClose: toastConstants.NOTICE_TIMEOUT };
 
-const isMobileScreen = window.matchMedia(
-  `(max-width: ${MOBILE_BREAKPOINT - 1}px)`,
-).matches;
+const isMobileScreen =
+  typeof window !== 'undefined' &&
+  window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`).matches;
 if (isMobileScreen) {
   showErrorOptions.position = 'top-center';
   // showErrorOptions.transition = 'flip';

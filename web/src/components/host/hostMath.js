@@ -6,6 +6,9 @@
  * DOM-free: safe to import from Node test runners.
  */
 
+import { computeChannelBillingRates } from '../../helpers/billingFormula';
+import { getUsedGroupContext } from '../../helpers/utils';
+
 export const QUOTA_PER_DOLLAR = 500000;
 
 export const money = (quota) =>
@@ -25,13 +28,14 @@ export const usd = (value) =>
 export const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
-    (c) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    })[c],
+    (c) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[c],
   );
 
 export function categoryOf(model) {
@@ -48,7 +52,9 @@ export function categoryOf(model) {
 }
 
 export function vendorOf(model) {
-  const icon = String(model.icon || '').split('.')[0].trim();
+  const icon = String(model.icon || '')
+    .split('.')[0]
+    .trim();
   const name = model.owner_by || model.vendor || icon || 'Other';
   const normalized = name
     .toLowerCase()
@@ -64,10 +70,62 @@ export function vendorOf(model) {
 export const RANK_PERIODS = ['today', 'week', 'month', 'year'];
 export const RANK_CATEGORIES = ['all', 'text', 'image', 'video'];
 
-/** Input/output USD prices for a pricing entry (per 1M tokens or per call). */
+/** Official input/output USD prices for a pricing entry (per 1M tokens or per call). */
 export function priceOf(model) {
   const perCall = model.quota_type === 1;
-  const input = perCall ? model.model_price * 2 : model.model_ratio * 2;
+  const input = perCall ? model.model_price : model.model_ratio * 2;
   const output = perCall ? input : input * (model.completion_ratio ?? 1);
   return { input, output };
+}
+
+/** Channel sale prices and global official prices for the market cards. */
+export function channelPriceOf(model, groupRatio = {}) {
+  const official = priceOf(model);
+  const { usedGroupRatio } = getUsedGroupContext(
+    model,
+    'all',
+    groupRatio || {},
+  );
+  const officialPrices = {
+    officialInput: official.input,
+    officialOutput: official.output,
+  };
+  const channel = Array.isArray(model.channel_list)
+    ? model.channel_list[0]
+    : null;
+  if (!channel) {
+    return {
+      input: official.input * usedGroupRatio,
+      output: official.output * usedGroupRatio,
+      ...officialPrices,
+    };
+  }
+
+  const rates = computeChannelBillingRates({
+    channelModelRatio: channel.model_ratio,
+    channelCompletionRatio: channel.completion_ratio,
+    channelCacheRatio: channel.cache_ratio,
+    channelCreateCacheRatio: channel.create_cache_ratio,
+    channelModelPrice: channel.model_price,
+    priceDiscountPercent: channel.price_discount_percent,
+    markupDiscountPercent: channel.markup_discount_rate,
+    globalModelRatio: model.model_ratio,
+    globalModelPrice: model.model_price,
+    globalCompletionRatio: model.completion_ratio,
+    globalCacheRatio: model.cache_ratio,
+    globalCreateCacheRatio: model.create_cache_ratio,
+  });
+  const perCall = (channel.quota_type ?? model.quota_type) === 1;
+  if (perCall) {
+    const input =
+      rates.effModelPrice >= 0
+        ? rates.effModelPrice * usedGroupRatio
+        : official.input * usedGroupRatio;
+    return { input, output: input, ...officialPrices };
+  }
+  return {
+    input: rates.inputRatioPrice * usedGroupRatio,
+    output: rates.completionRatioPrice * usedGroupRatio,
+    ...officialPrices,
+  };
 }

@@ -233,18 +233,21 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
     const updateBudget = (immediate = false) => {
       const level = BUDGET_LEVELS[selectedLevel];
       const useCase = BUDGET_CASES[selectedCase];
-      const cost = Math.round(level.tokens * 2.5);
-      const credit = Math.round(level.topup * 1.05);
+      const topup = useCase.amounts[selectedLevel];
+      const cost = Math.round(level.tokens * useCase.rate);
+      const credit = Math.round(topup * 1.05);
       const savings = Math.round(cost * 0.28);
-      const remaining = Math.max(0, credit - cost);
-      animateNumber(get('#tuAmt'), level.topup, money, immediate);
-      animateNumber(get('#btnAmt'), level.topup, money, immediate);
+      const remaining = Math.max(0, topup - cost);
+      animateNumber(get('#tuAmt'), topup, money, immediate);
+      animateNumber(get('#btnAmt'), topup, money, immediate);
       animateNumber(get('#credit'), credit, money, immediate);
       animateNumber(get('#mCost'), cost, money, immediate);
       animateNumber(get('#mSave'), savings, money, immediate);
       animateNumber(get('#remain'), remaining, money, immediate);
       const tokens = get('#mTokens');
       if (tokens) tokens.textContent = `${level.tokens}M`;
+      const rate = get('#mRate');
+      if (rate) rate.textContent = `$${useCase.rate.toFixed(2)} / 1M tokens`;
       const summary = `${useCase.name} · ${level.label} usage`;
       const chineseSummary = `${localize(useCase.name)} · ${localize(level.label)}用量`;
       setHomeText(
@@ -272,7 +275,7 @@ export default function useHomeInteractions(rootRef, { serverAddress, language, 
       trackEvent('budget_change', {
         use_case: selectedCase,
         level: selectedLevel,
-        amount: level.topup,
+        amount: topup,
       });
     };
     updateBudget(true);

@@ -11,20 +11,71 @@ export const COST_SCENARIOS = {
 };
 
 export const BUDGET_LEVELS = {
-  light: { tokens: 20, topup: 60, label: 'Light' },
-  standard: { tokens: 100, topup: 300, label: 'Standard' },
-  heavy: { tokens: 400, topup: 1200, label: 'Heavy' },
+  light: { tokens: 20, label: 'Light' },
+  standard: { tokens: 100, label: 'Standard' },
+  heavy: { tokens: 400, label: 'Heavy' },
 };
 
+// amounts: suggested first top-up (USD) per usage level, from the pricing spec.
+// rate: blended USD per 1M tokens used for the monthly cost estimate.
+// ratio: typical input/output ratio; '—' means it is not fixed for the use case.
 export const BUDGET_CASES = {
-  support: { name: 'Customer support', tokens: '1.5K', ratio: '4:1' },
-  content: { name: 'Content generation', tokens: '2.2K', ratio: '3:1' },
-  coding: { name: 'Coding assistant', tokens: '6.0K', ratio: '5:1' },
-  long: { name: 'Long document analysis', tokens: '24K', ratio: '9:1' },
-  batch: { name: 'Batch labeling', tokens: '0.8K', ratio: '6:1' },
-  agents: { name: 'AI agents', tokens: '4.5K', ratio: '4:1' },
-  multi: { name: 'Multimodal analysis', tokens: '3.4K', ratio: '2:1' },
-  search: { name: 'Real-time search', tokens: '1.1K', ratio: '7:1' },
+  support: {
+    name: 'Customer support',
+    tokens: '1.5K',
+    ratio: '4:1',
+    rate: 0.35,
+    amounts: { light: 8, standard: 42, heavy: 167 },
+  },
+  content: {
+    name: 'Content generation',
+    tokens: '2.2K',
+    ratio: '1:3',
+    rate: 0.35,
+    amounts: { light: 8, standard: 42, heavy: 167 },
+  },
+  coding: {
+    name: 'Coding assistant',
+    tokens: '6.0K',
+    ratio: '2:1',
+    rate: 0.69,
+    amounts: { light: 17, standard: 83, heavy: 333 },
+  },
+  long: {
+    name: 'Long document analysis',
+    tokens: '24K',
+    ratio: '8:1',
+    rate: 0.69,
+    amounts: { light: 17, standard: 83, heavy: 333 },
+  },
+  batch: {
+    name: 'Batch labeling',
+    tokens: '0.8K',
+    ratio: '20:1',
+    rate: 0.35,
+    amounts: { light: 8, standard: 42, heavy: 167 },
+  },
+  agents: {
+    name: 'AI agents',
+    tokens: '4.5K',
+    ratio: '2:1',
+    rate: 0.69,
+    amounts: { light: 17, standard: 83, heavy: 333 },
+  },
+  multi: {
+    name: 'Multimodal analysis',
+    tokens: '3.4K',
+    ratio: '—',
+    rate: 0.69,
+    amounts: { light: 17, standard: 83, heavy: 333 },
+  },
+  search: {
+    name: 'Real-time search',
+    tokens: '1.1K',
+    ratio: '4:1',
+    rate: 0.35,
+    amounts: { light: 8, standard: 42, heavy: 167 },
+  },
 };
 
 export const MODEL_GROUPS = {

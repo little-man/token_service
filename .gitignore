@@ -44,6 +44,9 @@ redis_data/
 .gopath
 .reasonix/
 scripts/
+!web/reference/gemrouter/host/scripts/
+web/reference/gemrouter/host/scripts/*
+!web/reference/gemrouter/host/scripts/homeZh.js
 .codegraph/
 output/
 

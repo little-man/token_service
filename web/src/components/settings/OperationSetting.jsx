@@ -28,6 +28,7 @@ import SettingsMonitoring from '../../pages/Setting/Operation/SettingsMonitoring
 import SettingsCreditLimit from '../../pages/Setting/Operation/SettingsCreditLimit';
 import SettingsDistributor from '../../pages/Setting/Operation/SettingsDistributor';
 import SettingsCheckin from '../../pages/Setting/Operation/SettingsCheckin';
+import SettingsContactNotification from '../../pages/Setting/Operation/SettingsContactNotification';
 import SettingsComputePage from '../../pages/Setting/Operation/SettingsComputePage';
 import SettingsAliyunRealNameVerification from '../../pages/Setting/Operation/SettingsAliyunRealNameVerification';
 import SettingsVideoWatermark from '../../pages/Setting/Operation/SettingsVideoWatermark';
@@ -242,6 +243,12 @@ const OperationSetting = ({ activeSection = 'general' }) => {
         {activeSection === 'checkin' && (
           <Card style={{ marginTop: '10px' }}>
             <SettingsCheckin options={inputs} refresh={onRefresh} />
+          </Card>
+        )}
+        {/* 联系我们通知 */}
+        {activeSection === 'contact' && (
+          <Card style={{ marginTop: '10px' }}>
+            <SettingsContactNotification />
           </Card>
         )}
       </Spin>

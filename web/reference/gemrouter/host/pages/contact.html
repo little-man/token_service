@@ -31,37 +31,6 @@
       </div>
     </div>
 
-    <form class="ct-form" onsubmit="return false">
-      <div class="row">
-        <div><label for="ctCo">公司名称</label><input id="ctCo" type="text" placeholder="例：某某科技有限公司"></div>
-        <div><label for="ctName">联系人</label><input id="ctName" type="text" placeholder="姓名 / 职务"></div>
-      </div>
-      <div class="row">
-        <div><label for="ctMail">邮箱</label><input id="ctMail" type="text" placeholder="name@company.com"></div>
-        <div><label for="ctRegion">所在地区</label>
-          <div class="combo" id="ctRegionBox">
-            <input id="ctRegion" type="text" autocomplete="off" placeholder="输入国家 / 地区，如 Japan、新加坡">
-            <div class="combo-panel" id="ctRegionPanel" role="listbox"></div>
-          </div></div>
-      </div>
-      <div><label for="ctBud">预算档位</label>
-        <input id="ctBud" type="text" list="ctBudList" autocomplete="off" placeholder="选档位，或直接填写金额，例如 80 万 / 年">
-        <datalist id="ctBudList">
-          <option>20 万 / 年</option><option>50 万 / 年</option><option>100 万 / 年</option>
-          <option>200 万 / 年</option><option>500 万 / 年</option><option>待评估</option>
-        </datalist>
-        <p class="pr-note" style="margin:6px 0 0">可下拉选档位，也支持直接输入金额或写「待评估」</p>
-      </div>
-      <div><label for="ctUse">主要用途</label>
-        <select id="ctUse">
-          <option>文本 / 客服与知识库</option>
-          <option>图片 / 电商素材</option>
-          <option>视频 / 短视频批量生成</option>
-          <option>多场景混合</option>
-        </select></div>
-      <div style="margin-top:12px"><label for="ctMsg">需求说明</label><textarea id="ctMsg" placeholder="接入系统、并发要求、期望上线时间、需要哪些私有化能力"></textarea></div>
-      <button class="submit" data-toast="演示环境：提交未接通，正式版走商务工单">提交需求</button>
-      <p class="pr-note">提交即表示同意我们仅在本次商务沟通中使用上述信息。</p>
-    </form>
+    <div id="grContactFormMount"></div>
   </div>
 </section>

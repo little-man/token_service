@@ -150,6 +150,11 @@ export const SETTING_CATEGORIES = [
         settingItem('checkin', 'operation', 'checkin', '签到设置', [
           '签到奖励',
         ]),
+        settingItem('contact', 'operation', 'contact', '联系我们通知', [
+          '商务线索',
+          '飞书机器人',
+          'Webhook',
+        ]),
       ]),
       settingPage('payment', '支付设置', [
         settingItem('general', 'payment', 'general', '基础设置', [

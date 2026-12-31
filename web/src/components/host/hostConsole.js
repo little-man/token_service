@@ -655,12 +655,6 @@ export function initHostConsole(bag) {
       }));
       return;
     }
-    const contact = target.closest?.('#p-contact .submit');
-    if (contact) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      notify('联系表单暂未开放，请通过页面中的公司邮箱联系我们');
-    }
   }, true);
 
   const logRoot = document.getElementById('cs-log');

@@ -66,6 +66,7 @@ const routerMap = {
   'real-name-verification': '/console/real-name-verification',
   invoice: '/console/invoice',
   'invoice-admin': '/console/invoice-admin',
+  contact: '/console/contact',
   'settlement-export': '/console/settlement-export',
   route_policy: '/console/route-policy',
   admin_route_policy: '/console/admin/route-policy',
@@ -357,6 +358,12 @@ const MainSiderBar = ({ onNavigate = () => {} }) => {
       //     },
       //   ],
       // },
+      {
+        text: t('商务线索'),
+        itemKey: 'contact',
+        to: '/console/contact',
+        className: isAdmin() ? '' : 'tableHiddle',
+      },
       {
         text: t('系统设置'),
         itemKey: 'setting',

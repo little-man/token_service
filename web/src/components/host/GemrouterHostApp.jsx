@@ -8,7 +8,8 @@
  * links so both stay in sync.
  */
 
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   PAGES_HTML,
@@ -17,6 +18,7 @@ import {
 } from './generated/hostMarkup';
 import { HOST_CSS } from './generated/hostStyles';
 import { initHostData } from './hostData';
+import PublicContactForm from './PublicContactForm';
 import { readConsoleUser } from '../../helpers/prototypeConsole';
 import { UserContext } from '../../context/User';
 import { syncHostSession } from './hostSession';
@@ -53,6 +55,7 @@ export default function GemrouterHostApp() {
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
   const rootRef = useRef(null);
+  const [contactMount, setContactMount] = useState(null);
   const pendingHomeAnchorRef = useRef(null);
   const homeFrameReadyRef = useRef(false);
   const locationRef = useRef(location);
@@ -213,6 +216,19 @@ export default function GemrouterHostApp() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    let mount = document.getElementById('grContactFormMount');
+    if (!mount) {
+      const legacyForm = document.querySelector('#p-contact form.ct-form');
+      if (legacyForm) {
+        mount = document.createElement('div');
+        mount.id = 'grContactFormMount';
+        legacyForm.replaceWith(mount);
+      }
+    }
+    setContactMount(mount);
+  }, [location.pathname]);
+
+  useEffect(() => {
     const legacy = parseLegacyPrototypeHash(location.pathname, location.hash);
     if (legacy) {
       navigate(legacy.path, { replace: true });
@@ -272,6 +288,7 @@ export default function GemrouterHostApp() {
         className='gr-host-pages'
         dangerouslySetInnerHTML={{ __html: PAGES_HTML }}
       />
+      {contactMount ? createPortal(<PublicContactForm />, contactMount) : null}
     </div>
   );
 }

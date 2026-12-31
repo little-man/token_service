@@ -105,6 +105,10 @@ func GetOptions(c *gin.Context) {
 		if k == operation_setting.S3OptionKey {
 			continue
 		}
+		// 联系我们配置通过 Root 专用接口读写，避免 Webhook 令牌经通用配置接口泄露。
+		if strings.HasPrefix(k, "contact_setting.") {
+			continue
+		}
 		// YipayAppSecret 在循环结束后单独追加，以 operation_setting 为准并避免与 OptionMap 不同步
 		if k == "YipayAppSecret" {
 			continue
@@ -327,6 +331,14 @@ func UpdateOption(c *gin.Context) {
 	}
 	if option.Key == operation_setting.S3OptionKey {
 		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "请使用 S3 存储设置接口"})
+		return
+	}
+	if strings.HasPrefix(option.Key, "contact_setting.") {
+		if c.GetInt("role") < common.RoleRootUser {
+			c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "仅超级管理员可修改联系我们配置"})
+			return
+		}
+		c.JSON(http.StatusForbidden, gin.H{"success": false, "message": "请使用联系我们通知设置接口"})
 		return
 	}
 	switch v := option.Value.(type) {

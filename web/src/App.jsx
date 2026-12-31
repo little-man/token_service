@@ -91,6 +91,7 @@ const PersonalSetting = lazy(
 );
 const InvoicePage = lazy(() => import('./pages/Invoice'));
 const InvoiceAdminPage = lazy(() => import('./pages/InvoiceAdmin'));
+const ContactAdminPage = lazy(() => import('./pages/Contact'));
 const SettlementExportPage = lazy(() => import('./pages/SettlementExport'));
 const RoutePolicyPage = lazy(() => import('./pages/RoutePolicy'));
 const AdminRoutePolicyPage = lazy(() => import('./pages/AdminRoutePolicy'));
@@ -287,6 +288,16 @@ function App() {
             }
           />
           <Route path='/forbidden' element={<Forbidden />} />
+          <Route
+            path='/console/contact'
+            element={
+              <AdminRoute>
+                <Suspense fallback={<Loading></Loading>} key={location.pathname}>
+                  <ContactAdminPage />
+                </Suspense>
+              </AdminRoute>
+            }
+          />
           <Route
             path='/console/models'
             element={

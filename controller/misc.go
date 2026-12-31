@@ -200,6 +200,7 @@ func GetStatus(c *gin.Context) {
 		"server_address":                  system_setting.ServerAddress,
 		"turnstile_check":                 common.TurnstileCheckEnabled,
 		"turnstile_site_key":              common.TurnstileSiteKey,
+		"contact_enabled":                 operation_setting.IsContactEnabled(),
 		"top_up_link":                     common.TopUpLink,
 		"docs_link":                       operation_setting.GetGeneralSetting().DocsLink,
 		"default_site_language":           operation_setting.GetDefaultSiteLanguage(),

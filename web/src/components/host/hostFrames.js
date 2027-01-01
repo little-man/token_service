@@ -110,7 +110,11 @@ export function initHostFrames({ onHomeAnchor } = {}) {
     if (data.grReady)
       registerFrame(fromHome ? home : docs, fromHome ? 'home' : 'docs');
     if (typeof data.grGo === 'string' && data.grGo) {
-      if (window.GR_goPath) window.GR_goPath(data.grGo);
+      // grGoForcePage bypasses GR_goPath's home-anchor shortcuts (e.g. /contact
+      // scrolling to #integration) and always performs a real route navigation.
+      if (data.grGoForcePage && window.GR_navigate)
+        window.GR_navigate(data.grGo.replace(/^\//, ''));
+      else if (window.GR_goPath) window.GR_goPath(data.grGo);
       else if (data.grGo.startsWith('/')) window.location.href = data.grGo;
     }
     if (typeof data.grLang === 'number') {

@@ -663,7 +663,7 @@ function initTrial(bag) {
     modelSelect.replaceChildren(new Option('模型加载中…', ''));
     try {
       const data = await getJson(
-        hasHostSession() ? '/api/user/self/models' : '/api/pricing',
+        hasHostSession() ? '/api/user/models' : '/api/pricing',
       );
       let names = modelNamesFromResponse(data);
       if (scene === 'image') names = names.filter((name) => /image|seedream|flux|dall/i.test(name));
@@ -801,7 +801,7 @@ function initConsolePlayground(bag) {
     modelSelect.setAttribute('aria-busy', 'true');
     modelSelect.replaceChildren(new Option('模型加载中…', ''));
     try {
-      const data = await getJson('/api/user/self/models');
+      const data = await getJson('/api/user/models');
       replaceModelOptions(modelSelect, modelNamesFromResponse(data), modelSelect.value);
     } catch (error) {
       console.error('[gemrouter-host] playground models unavailable', error);

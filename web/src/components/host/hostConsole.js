@@ -362,7 +362,7 @@ function initVideo(bag) {
     model.setAttribute('aria-busy', 'true');
     model.replaceChildren(new Option('模型加载中…', ''));
     try {
-      const data = await getJson('/api/user/self/models');
+      const data = await getJson('/api/user/models');
       const rows = Array.isArray(data) ? data : data?.items || data?.models || [];
       const names = rows
         .map((item) => (typeof item === 'string' ? item : item.model_name || item.id || item.name))

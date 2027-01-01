@@ -110,6 +110,11 @@ describe('Gemrouter password autofill isolation', () => {
     expect(features).toContain("bag.listen(input, 'keydown', unlock)");
     expect(runtime).toContain('authJs: authJsSource');
   });
+
+  test('keeps quick-start copy feedback above the modal backdrop', () => {
+    const features = readSource('./hostFeatures.js');
+    expect(features).toContain("toastElement.style.zIndex = '10000'");
+  });
 });
 
 describe('Gemrouter shared chrome ownership', () => {

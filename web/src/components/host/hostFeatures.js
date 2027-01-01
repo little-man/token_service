@@ -286,6 +286,8 @@ function initAuth(bag, statusPromise, sessionOptions) {
 function initConnect(bag, statusPromise) {
   const originalOpen = window.grConnect;
   if (!originalOpen || !window.grConnectData) return;
+  const toastElement = document.getElementById('toast');
+  if (toastElement) toastElement.style.zIndex = '10000';
   let keys = [];
   let requestSequence = 0;
 

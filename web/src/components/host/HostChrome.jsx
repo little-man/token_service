@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useSetTheme } from '../../context/Theme';
 import { ensureHostScripts, stopHostScripts } from './hostRuntime';
 import { initHostFeatures, stopHostFeatures } from './hostFeatures';
+import { isolateClosedAuthFormsMarkup } from './hostMarkupSafety';
 import {
   getHostLanguage,
   installHostLanguageSync,
@@ -30,6 +31,8 @@ import {
   parseLegacyPrototypeHash,
   parsePrototypePath,
 } from '../../helpers/gemrouterRoutes';
+
+const HOST_OVERLAYS_HTML = isolateClosedAuthFormsMarkup(OVERLAYS_HTML);
 
 export function useHostSync() {
   const setTheme = useSetTheme();
@@ -168,7 +171,7 @@ export default function HostChrome({ standalone = false }) {
       />
       <div
         className='gr-host-overlays'
-        dangerouslySetInnerHTML={{ __html: OVERLAYS_HTML }}
+        dangerouslySetInnerHTML={{ __html: HOST_OVERLAYS_HTML }}
       />
     </div>
   );

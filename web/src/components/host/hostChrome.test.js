@@ -5,6 +5,14 @@
 
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { Window } from 'happy-dom';
+import { OVERLAYS_HTML, PAGES_HTML } from './generated/hostMarkup';
+import {
+  isolateClosedAuthFormsMarkup,
+  mountConsolePasswordFields,
+  protectMarketSearchMarkup,
+  unmountConsolePasswordFields,
+} from './hostMarkupSafety';
 import {
   isGemrouterPrototypePath,
   isGemrouterShellPath,
@@ -15,6 +23,94 @@ import { parseHomeAnchor } from '../../helpers/gemrouterRoutes';
 function readSource(path) {
   return readFileSync(new URL(path, import.meta.url), 'utf8');
 }
+
+describe('Gemrouter password autofill isolation', () => {
+  test('hardens the actual generated search and auth markup before mounting', () => {
+    const searchTag = protectMarketSearchMarkup(PAGES_HTML).match(
+      /<input\b[^>]*\bid="mkxQ"[^>]*>/,
+    )?.[0];
+    expect(searchTag).toContain('value=""');
+    expect(searchTag).toContain('readonly');
+    expect(searchTag).toContain('autocomplete="one-time-code"');
+    expect(protectMarketSearchMarkup(PAGES_HTML)).not.toContain('type="password"');
+
+    const overlays = isolateClosedAuthFormsMarkup(OVERLAYS_HTML);
+    const templateStart = overlays.indexOf('<template id="authFormsTemplate">');
+    const templateEnd = overlays.indexOf('</template>', templateStart);
+    expect(templateStart).toBeGreaterThan(-1);
+    expect(templateEnd).toBeGreaterThan(templateStart);
+    expect(overlays.slice(0, templateStart)).not.toContain('type="password"');
+    expect(overlays.slice(templateEnd)).not.toContain('type="password"');
+  });
+
+  test('creates console password fields only for the personal settings route', () => {
+    const dom = new Window();
+    dom.document.body.innerHTML = protectMarketSearchMarkup(PAGES_HTML);
+    const root = dom.document.getElementById('cs-personal');
+    expect(root.querySelectorAll('.st-pw input')).toHaveLength(0);
+
+    mountConsolePasswordFields(root);
+    expect(root.querySelectorAll('.st-pw input[type="password"]')).toHaveLength(3);
+    mountConsolePasswordFields(root);
+    expect(root.querySelectorAll('.st-pw input')).toHaveLength(3);
+
+    unmountConsolePasswordFields(root);
+    expect(root.querySelectorAll('.st-pw input')).toHaveLength(0);
+  });
+
+  test('mounts credentials only while the auth dialog is open', () => {
+    const dom = new Window();
+    dom.document.body.innerHTML = isolateClosedAuthFormsMarkup(OVERLAYS_HTML);
+    const runAuth = new Function(
+      'window',
+      'document',
+      'localStorage',
+      'setInterval',
+      'setTimeout',
+      readSource('../../../reference/gemrouter/host/scripts/authJs.js'),
+    );
+    runAuth(
+      dom,
+      dom.document,
+      dom.localStorage,
+      () => 0,
+      (callback) => {
+        callback();
+        return 0;
+      },
+    );
+
+    const modal = dom.document.getElementById('authModal');
+    expect(modal.querySelectorAll('.ath-pane')).toHaveLength(0);
+    expect(modal.querySelector('input[type="password"]')).toBeNull();
+
+    dom.GR_authOpen('login');
+    expect(modal.hidden).toBe(false);
+    expect(modal.hasAttribute('inert')).toBe(false);
+    expect(modal.querySelectorAll('.ath-pane')).toHaveLength(2);
+    expect(modal.querySelector('[data-pane="login"]').hidden).toBe(false);
+    expect(modal.querySelector('[data-pane="signup"]').hidden).toBe(true);
+
+    dom.GR_authClose();
+    expect(modal.hidden).toBe(true);
+    expect(modal.hasAttribute('inert')).toBe(true);
+    expect(modal.querySelectorAll('.ath-pane')).toHaveLength(0);
+
+    dom.GR_authOpen('signup');
+    expect(modal.querySelectorAll('.ath-pane')).toHaveLength(2);
+    expect(modal.querySelector('[data-pane="signup"]').hidden).toBe(false);
+    dom.GR_authClose();
+  });
+
+  test('unlocks search only through an explicit user interaction', () => {
+    const features = readSource('./hostFeatures.js');
+    const runtime = readSource('./hostRuntime.js');
+    expect(features).toContain("bag.listen(input, 'pointerdown', unlock)");
+    expect(features).toContain("bag.listen(input, 'focus', unlock)");
+    expect(features).toContain("bag.listen(input, 'keydown', unlock)");
+    expect(runtime).toContain('authJs: authJsSource');
+  });
+});
 
 describe('Gemrouter shared chrome ownership', () => {
   test('keeps one persistent chrome outside route content', () => {

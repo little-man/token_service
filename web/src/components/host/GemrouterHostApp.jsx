@@ -25,6 +25,7 @@ import { syncHostSession } from './hostSession';
 import { initHostFeatures, stopHostFeatures } from './hostFeatures';
 import { ensureHostScripts, stopHostScripts } from './hostRuntime';
 import { initHostFrames } from './hostFrames';
+import { protectMarketSearchMarkup } from './hostMarkupSafety';
 import {
   getHostLanguage,
   mountHostLanguage,
@@ -36,6 +37,8 @@ import {
   parsePrototypePath,
   pathForPrototypeRoute,
 } from '../../helpers/gemrouterRoutes';
+
+const HOST_PAGES_HTML = protectMarketSearchMarkup(PAGES_HTML);
 
 function sendHomeAnchor(frame, hash, behavior = 'smooth') {
   const id = parseHomeAnchor(hash);
@@ -286,7 +289,7 @@ export default function GemrouterHostApp() {
       />
       <div
         className='gr-host-pages'
-        dangerouslySetInnerHTML={{ __html: PAGES_HTML }}
+        dangerouslySetInnerHTML={{ __html: HOST_PAGES_HTML }}
       />
       {contactMount ? createPortal(<PublicContactForm />, contactMount) : null}
     </div>

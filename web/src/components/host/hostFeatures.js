@@ -28,6 +28,7 @@ import {
   initHostSession,
 } from './hostSession';
 import { runHostAction } from './hostUI';
+import { unmountConsolePasswordFields } from './hostMarkupSafety';
 
 let activeFeatures = null;
 
@@ -135,6 +136,17 @@ function ensureTwoFAField(form) {
   label.append(caption, input);
   form.querySelector('.ath-go')?.before(label);
   input.focus();
+}
+
+function initMarketSearchGuard(bag) {
+  const input = document.getElementById('mkxQ');
+  if (!input) return;
+  input.value = '';
+  input.setAttribute('readonly', '');
+  const unlock = () => input.removeAttribute('readonly');
+  bag.listen(input, 'pointerdown', unlock);
+  bag.listen(input, 'focus', unlock);
+  bag.listen(input, 'keydown', unlock);
 }
 
 function initAuth(bag, statusPromise, sessionOptions) {
@@ -807,6 +819,7 @@ export function initHostFeatures(options) {
   const bag = createCleanupBag();
   const statusPromise = loadStatus();
   initHostSession(bag, options);
+  initMarketSearchGuard(bag);
   initAuth(bag, statusPromise, options);
   initConnect(bag, statusPromise);
   let trialFeatures = null;
@@ -815,6 +828,9 @@ export function initHostFeatures(options) {
   let playgroundFeatures = null;
   const activateRoute = (route) => {
     if (!route) return;
+    if (route.page !== 'console' || route.sub !== 'personal') {
+      unmountConsolePasswordFields(document.getElementById('cs-personal'));
+    }
     if (route.page === 'trial') {
       trialFeatures ||= initTrial(bag);
       trialFeatures?.activate()?.catch((error) => {

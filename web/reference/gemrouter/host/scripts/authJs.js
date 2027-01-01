@@ -2,7 +2,8 @@
 (function(){
   var m = document.getElementById('authModal'); if(!m) return;
   var card = m.querySelector('.auth-card');
-  var panes = m.querySelectorAll('.ath-pane');
+  var template = document.getElementById('authFormsTemplate');
+  var panes = [];
   var tabs = m.querySelectorAll('.ath-tabs button');
   var last = null;
   var EN = false;
@@ -10,6 +11,21 @@
     try { return localStorage.getItem('gr-lang-v5')==='en'; } catch(e){ return false; }
   }
   EN = curLang();
+
+  function cacheTranslations(){
+    m.querySelectorAll('[data-en]').forEach(function(el){ if(!el.__zh) el.__zh = el.textContent; });
+    m.querySelectorAll('[data-en-ph]').forEach(function(el){ if(!el.__ph) el.__ph = el.getAttribute('placeholder')||''; });
+  }
+  function mountForms(){
+    if(template && !m.querySelector('.ath-pane')) card.appendChild(template.content.cloneNode(true));
+    panes = m.querySelectorAll('.ath-pane');
+    cacheTranslations();
+  }
+  function unmountForms(){
+    if(!template) return;
+    panes.forEach(function(p){ p.remove(); });
+    panes = [];
+  }
 
   function setTab(t){
     tabs.forEach(function(b){ var on = b.getAttribute('data-tab')===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
@@ -34,15 +50,18 @@
   }
   function open(tab){
     last = document.activeElement;
+    mountForms();
     m.hidden = false; m.removeAttribute('inert');
     m.classList.add('on'); m.setAttribute('aria-hidden','false');
     document.documentElement.style.overflow = 'hidden';
+    applyLang();
     setTab(tab||'login');
     var inp = m.querySelector('[data-pane="'+(tab||'login')+'"] input'); if(inp) setTimeout(function(){ inp.focus(); },90);
   }
   function close(){
     m.classList.remove('on'); m.setAttribute('aria-hidden','true');
     m.hidden = true; m.setAttribute('inert','');
+    unmountForms();
     document.documentElement.style.overflow='';
     if(last && last.focus) last.focus();
   }
@@ -75,8 +94,7 @@
     if(e.key==='Escape' && m.classList.contains('on')) close();
   });
   // 语言切换时同步弹窗文案
-  m.querySelectorAll('[data-en]').forEach(function(el){ el.__zh = el.textContent; });
-  m.querySelectorAll('[data-en-ph]').forEach(function(el){ el.__ph = el.getAttribute('placeholder')||''; });
+  cacheTranslations();
   function applyLang(){
     var he = document.getElementById('authEntry');
     if(he){ if(!he.__zh) he.__zh = he.textContent; he.textContent = EN ? 'Sign in / Sign up' : he.__zh; }

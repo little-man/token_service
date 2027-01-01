@@ -18,6 +18,7 @@ import {
 import { esc } from './hostMath';
 import { runHostAction, setRegionState } from './hostUI';
 import { normalizeHostLanguage } from './hostI18n';
+import { mountConsolePasswordFields } from './hostMarkupSafety';
 import {
   onGitHubOAuthClicked,
   onDiscordOAuthClicked,
@@ -849,7 +850,10 @@ export function initHostAccount(bag, statusPromise) {
       topup: () => loadWallet(),
       invoice: () => loadInvoice(),
       routing: () => loadRouting(),
-      personal: () => refreshPersonal?.(currentUser),
+      personal: () => {
+        mountConsolePasswordFields(document.getElementById('cs-personal'));
+        return refreshPersonal?.(currentUser);
+      },
     };
     const loader = loaders[sub];
     if (!loader || pending.has(sub)) return pending.get(sub);

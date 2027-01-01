@@ -8,6 +8,11 @@
  */
 
 import { HOST_SCRIPTS } from './generated/hostScripts';
+import authJsSource from '../../../reference/gemrouter/host/scripts/authJs.js?raw';
+
+// Keep the auth lifecycle in its maintainable source file. The full host
+// generator cannot currently be rerun without unrelated generated resources.
+const HOST_SCRIPT_OVERRIDES = { authJs: authJsSource };
 
 let disposeActiveRuntime = null;
 
@@ -154,7 +159,8 @@ export function ensureHostScripts() {
       if (LEGACY_LANGUAGE_SCRIPTS.has(script.id)) continue;
       try {
         // Original prototype scripts, executed in document order after all DOM exists.
-        new Function(script.code)(); // eslint-disable-line no-new-func
+        const code = HOST_SCRIPT_OVERRIDES[script.id] || script.code;
+        new Function(code)(); // eslint-disable-line no-new-func
       } catch (error) {
         console.error(`[gemrouter-host] script ${script.id} failed`, error);
       }

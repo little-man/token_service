@@ -43,6 +43,14 @@ export function initHostFrames({ onHomeAnchor } = {}) {
       } catch {
         return;
       }
+      if (id === 'top') {
+        // srcdoc 文档的 base URL 继承父页面，原生 #top 锚点会在 iframe 内
+        // 重新加载整个宿主应用；页脚 logo 只应平滑滚动到当前页顶部。
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        frameDocument.defaultView?.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       if (!HOME_SCROLL_ANCHORS.has(id)) return;
       event.preventDefault();
       event.stopImmediatePropagation();

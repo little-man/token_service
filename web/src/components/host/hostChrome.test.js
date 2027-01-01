@@ -205,4 +205,19 @@ describe('Gemrouter iframe navigation ownership', () => {
     expect(frames).toContain('onHomeAnchor?.(id)');
     expect(frames).toContain('event.preventDefault()');
   });
+
+  test('keeps the brand logo scrolling to the top inside the frame', () => {
+    const frames = readSource('./hostFrames.js');
+
+    // srcdoc 里原生 #top 锚点会按父页面 base URL 重新加载宿主应用，
+    // 必须拦截为 iframe 内部滚动，且不能走 onHomeAnchor 路由导航。
+    expect(frames).toContain("if (id === 'top')");
+    expect(frames).toContain(
+      "frameDocument.defaultView?.scrollTo({ top: 0, behavior: 'smooth' })",
+    );
+    const topBranch = frames.slice(frames.indexOf("if (id === 'top')"));
+    expect(topBranch.indexOf('event.preventDefault()')).toBeLessThan(
+      topBranch.indexOf('if (!HOME_SCROLL_ANCHORS.has(id))'),
+    );
+  });
 });

@@ -53,6 +53,11 @@ function responseStatus(error) {
   return Number(error?.response?.status || error?.status || 0);
 }
 
+export function withApiKeyPrefix(key) {
+  const value = String(key || '');
+  return value && !value.startsWith('sk-') ? `sk-${value}` : value;
+}
+
 export function isFeatureDisabled(error) {
   return (
     responseStatus(error) === 404 &&

@@ -10,9 +10,20 @@ import {
   getRetryDelay,
   hostErrorMessage,
   isFeatureDisabled,
+  withApiKeyPrefix,
 } from './hostData';
 
 describe('Gemrouter host request recovery', () => {
+  test('adds the API prefix once for display, copying and generated code', () => {
+    expect(withApiKeyPrefix('owner1234token5678')).toBe(
+      'sk-owner1234token5678',
+    );
+    expect(withApiKeyPrefix('sk-owner1234token5678')).toBe(
+      'sk-owner1234token5678',
+    );
+    expect(withApiKeyPrefix('')).toBe('');
+  });
+
   test('optionally preserves pricing metadata outside the data array', async () => {
     const originalGet = API.get;
     const payload = {

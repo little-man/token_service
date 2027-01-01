@@ -13,6 +13,7 @@ import {
   hasHostSession,
   hostErrorMessage,
   syncMarketHeadline,
+  withApiKeyPrefix,
 } from './hostData';
 import {
   isGoogleOIDCProvider,
@@ -292,7 +293,7 @@ function initConnect(bag, statusPromise) {
     const item = keys[index];
     if (!item?.id || item.k) return;
     const result = await writeJson('post', `/api/token/${item.id}/key`, {});
-    item.k = result?.key || '';
+    item.k = withApiKeyPrefix(result?.key);
   }
 
   async function renderSelected(index) {

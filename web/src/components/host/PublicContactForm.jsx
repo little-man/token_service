@@ -4,6 +4,7 @@
  */
 
 import { useContext, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Turnstile from 'react-turnstile';
 import { API } from '../../helpers';
@@ -44,6 +45,10 @@ export default function PublicContactForm() {
   const [submitState, setSubmitState] = useState({ type: 'idle', message: '' });
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileKey, setTurnstileKey] = useState(0);
+  const privacyPolicyLabel = t('隐私政策');
+  const [privacyPolicyPrefix, privacyPolicySuffix = ''] = t(
+    '我确认所填信息可用于本次业务沟通，并已阅读隐私政策',
+  ).split(privacyPolicyLabel);
 
   const updateValue = (field, value) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -60,7 +65,11 @@ export default function PublicContactForm() {
 
   const fieldError = (field) =>
     errors[field] ? (
-      <p className='pr-note' role='alert' style={{ color: '#ff8a80', margin: '5px 0 0' }}>
+      <p
+        className='pr-note'
+        role='alert'
+        style={{ color: '#ff8a80', margin: '5px 0 0' }}
+      >
         {t(errors[field])}
       </p>
     ) : null;
@@ -211,9 +220,16 @@ export default function PublicContactForm() {
           aria-invalid={Boolean(errors.budget)}
         />
         <datalist id='ctBudList'>
-          {['20 万 / 年', '50 万 / 年', '100 万 / 年', '200 万 / 年', '500 万 / 年', '待评估'].map(
-            (option) => <option key={option} value={t(option)} />,
-          )}
+          {[
+            '20 万 / 年',
+            '50 万 / 年',
+            '100 万 / 年',
+            '200 万 / 年',
+            '500 万 / 年',
+            '待评估',
+          ].map((option) => (
+            <option key={option} value={t(option)} />
+          ))}
         </datalist>
         {fieldError('budget')}
       </div>
@@ -242,21 +258,39 @@ export default function PublicContactForm() {
           maxLength={3000}
           value={values.requirements}
           onChange={(event) => updateValue('requirements', event.target.value)}
-          placeholder={t('接入系统、并发要求、期望上线时间、需要哪些私有化能力')}
+          placeholder={t(
+            '接入系统、并发要求、期望上线时间、需要哪些私有化能力',
+          )}
           aria-invalid={Boolean(errors.requirements)}
         />
         {fieldError('requirements')}
       </div>
       <div>
-        <label htmlFor='ctPrivacy' style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
+        <label
+          htmlFor='ctPrivacy'
+          style={{ display: 'flex', gap: '8px', alignItems: 'center' }}
+        >
           <input
             id='ctPrivacy'
             type='checkbox'
             checked={values.privacy}
             onChange={(event) => updateValue('privacy', event.target.checked)}
-            style={{ width: 'auto', marginTop: '3px' }}
+            style={{ width: 'auto', margin: 0, flexShrink: 0 }}
           />
-          <span>{t('我确认所填信息可用于本次业务沟通，并已阅读隐私政策')}</span>
+          <span>
+            {privacyPolicyPrefix}
+            <Link
+              to='/privacy-policy'
+              style={{
+                color: '#7cc7ff',
+                textDecoration: 'underline',
+                textUnderlineOffset: '3px',
+              }}
+            >
+              {privacyPolicyLabel}
+            </Link>
+            {privacyPolicySuffix}
+          </span>
         </label>
         {fieldError('privacy')}
       </div>
@@ -277,13 +311,23 @@ export default function PublicContactForm() {
         <p
           className='pr-note'
           role={submitState.type === 'error' ? 'alert' : 'status'}
-          style={{ color: submitState.type === 'error' ? '#ff8a80' : '#7ee2a8' }}
+          style={{
+            color: submitState.type === 'error' ? '#ff8a80' : '#7ee2a8',
+          }}
         >
           {submitState.message}
         </p>
       )}
-      <button className='submit' type='submit' disabled={!enabled || submitting}>
-        {submitting ? t('正在提交…') : enabled ? t('提交需求') : t('在线提交尚未接入')}
+      <button
+        className='submit'
+        type='submit'
+        disabled={!enabled || submitting}
+      >
+        {submitting
+          ? t('正在提交…')
+          : enabled
+            ? t('提交需求')
+            : t('在线提交尚未接入')}
       </button>
       <p className='pr-note'>
         {t('提交即表示同意我们仅在本次商务沟通中使用上述信息。')}

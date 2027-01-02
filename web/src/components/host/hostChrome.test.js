@@ -3,7 +3,7 @@
  * Project: token-factory
  */
 
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
 import { OVERLAYS_HTML, PAGES_HTML } from './generated/hostMarkup';
@@ -14,6 +14,8 @@ import {
   unmountConsolePasswordFields,
 } from './hostMarkupSafety';
 import { syncConsoleSidebar } from './hostUI';
+import { API } from '../../helpers/apiClient';
+import { copyTokenKey, initHostConsole } from './hostConsole';
 import {
   isGemrouterPrototypePath,
   isGemrouterShellPath,
@@ -304,5 +306,116 @@ describe('Gemrouter iframe navigation ownership', () => {
     expect(topBranch.indexOf('event.preventDefault()')).toBeLessThan(
       topBranch.indexOf('if (!HOME_SCROLL_ANCHORS.has(id))'),
     );
+  });
+});
+
+describe('Gemrouter token creation', () => {
+  test('creates a token and copies its complete API key', async () => {
+    const dom = new Window({ url: 'http://localhost:3000/console/token' });
+    const globals = [
+      'window',
+      'document',
+      'localStorage',
+      'navigator',
+      'DOMParser',
+      'MutationObserver',
+      'Node',
+      'Element',
+      'Option',
+    ];
+    const originals = new Map(globals.map((key) => [key, globalThis[key]]));
+    const requests = [];
+    const copied = [];
+    const rawKey = 'a'.repeat(48);
+    let getSpy;
+    let requestSpy;
+    let clipboardSpy;
+    try {
+      Object.assign(globalThis, {
+        window: dom,
+        document: dom.document,
+        localStorage: dom.localStorage,
+        navigator: dom.navigator,
+        DOMParser: dom.DOMParser,
+        MutationObserver: dom.MutationObserver,
+        Node: dom.Node,
+        Element: dom.Element,
+        Option: dom.Option,
+      });
+      getSpy = spyOn(API, 'get').mockImplementation(async () => ({
+        data: { success: true, data: { items: [] } },
+      }));
+      requestSpy = spyOn(API, 'request').mockImplementation(async (config) => {
+        requests.push(config);
+        return {
+          data: config.url === '/api/token/7/key'
+            ? { success: true, data: { key: rawKey } }
+            : { success: true },
+        };
+      });
+      clipboardSpy = spyOn(dom.navigator.clipboard, 'writeText').mockImplementation(
+        async (value) => { copied.push(value); },
+      );
+      document.body.innerHTML = PAGES_HTML;
+      localStorage.setItem('user', JSON.stringify({ id: 1, role: 1 }));
+      const bag = {
+        listeners: [],
+        listen(target, type, handler, options) {
+          target?.addEventListener(type, handler, options);
+        },
+      };
+      initHostConsole(bag);
+      const create = [...document.querySelectorAll('#cs-token button')].find(
+        (button) => /新建密钥/.test(button.textContent),
+      );
+      create.click();
+      const dialog = document.querySelector('.gr-operation-modal');
+      expect(dialog).not.toBeNull();
+      dialog.querySelector('input[name="name"]').value = '测试密钥';
+      dialog.querySelector('input[name="quota"]').value = '100';
+      dialog.querySelector('input[name="days"]').value = '30';
+      dialog.querySelector('input[name="group"]').value = '测试';
+      dialog.querySelector('.btn-solid').click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(requests).toHaveLength(1);
+      expect(requests[0]).toMatchObject({ method: 'post', url: '/api/token/' });
+      expect(requests[0].data).toMatchObject({
+        name: '测试密钥',
+        remain_quota: 50000000,
+        unlimited_quota: false,
+        group: '测试',
+      });
+      expect(requests[0].data.expired_time).toBeGreaterThan(
+        Math.floor(Date.now() / 1000) + 29 * 86400,
+      );
+
+      const fullKey = await copyTokenKey({ id: 7 });
+      expect(fullKey).toBe(`sk-${rawKey}`);
+      expect(requests[1]).toMatchObject({ method: 'post', url: '/api/token/7/key' });
+      expect(copied).toEqual([`sk-${rawKey}`]);
+      expect(copied[0]).toHaveLength(51);
+    } finally {
+      getSpy?.mockRestore();
+      requestSpy?.mockRestore();
+      clipboardSpy?.mockRestore();
+      for (const [key, value] of originals) {
+        if (typeof value === 'undefined') delete globalThis[key];
+        else globalThis[key] = value;
+      }
+      await dom.close();
+    }
+  });
+
+  test('wires the masked key column to the one-click copy handler', () => {
+    const data = readSource('./hostData.js');
+    const console = readSource('./hostConsole.js');
+    expect(data).toContain('class="mono gr-token-key"');
+    expect(data).toContain('data-token-copy="${t.id}"');
+    expect(data).toContain('title="点击复制完整密钥"');
+    expect(data).toContain('sk-••••••••${esc(String(t.key || ');
+    expect(console).toContain("target.closest?.('[data-token-copy]')");
+    expect(console).toContain('await copyTokenKey(token);');
+    expect(console).toContain("notify('完整密钥已复制')");
   });
 });

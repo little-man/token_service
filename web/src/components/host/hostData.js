@@ -759,7 +759,7 @@ export async function loadConsoleTokens() {
               : '—';
             return (
               `<tr><td>${esc(t.name)}</td><td>${status}</td>` +
-              `<td class="mono">sk-…${esc(String(t.key || '').slice(-4))}</td>` +
+              `<td><button type="button" class="mono gr-token-key" data-token-copy="${t.id}" title="点击复制完整密钥" aria-label="复制 ${esc(t.name)} 的完整密钥" style="border:0;background:none;padding:0;color:inherit;cursor:pointer;text-align:left;white-space:nowrap">sk-••••••••${esc(String(t.key || '').slice(-4))}</button></td>` +
               `<td>${quota}</td><td>${esc(t.group || 'default')}</td>` +
               `<td>${t.model_limits_enabled ? '限制模型' : '继承分组'}</td>` +
               `<td>${t.subnet ? '网段限制' : '无限制'}</td>` +

@@ -7,10 +7,12 @@
 
 import DOMPurify from 'dompurify';
 import { API } from '../../helpers/apiClient';
+import { copy } from '../../helpers/utils';
 import {
   getJson,
   writeJson,
   hostErrorMessage,
+  withApiKeyPrefix,
   hasHostSession,
   setRows,
   loadConsoleTokens,
@@ -122,25 +124,33 @@ function tokenForm(token) {
 }
 
 function tokenPayload(token, values) {
-  const unlimited = !String(values.quota.value).trim();
-  const days = Math.max(0, Number(values.days.value) || 0);
+  const unlimited = !String(values.quota.input.value).trim();
+  const days = Math.max(0, Number(values.days.input.value) || 0);
   return {
     ...(token || {}),
-    name: values.name.value.trim(),
+    name: values.name.input.value.trim(),
     remain_quota: unlimited
       ? 0
-      : Math.round(Math.max(0, Number(values.quota.value) || 0) * 500000),
+      : Math.round(Math.max(0, Number(values.quota.input.value) || 0) * 500000),
     unlimited_quota: unlimited,
     expired_time:
       days > 0
         ? Math.floor(Date.now() / 1000) + days * 86400
         : -1,
-    group: values.group.value.trim() || 'default',
+    group: values.group.input.value.trim() || 'default',
     model_limits_enabled: token?.model_limits_enabled || false,
     model_limits: token?.model_limits || '',
     allow_ips: token?.allow_ips || null,
     cross_group_retry: token?.cross_group_retry || false,
   };
+}
+
+export async function copyTokenKey(token) {
+  const result = await writeJson('post', `/api/token/${token.id}/key`, {});
+  const fullKey = withApiKeyPrefix(result?.key);
+  if (!fullKey) throw new Error('未读取到完整密钥');
+  if (!(await copy(fullKey))) throw new Error('复制失败，请检查浏览器剪贴板权限');
+  return fullKey;
 }
 
 function openTokenEditor(token, onSaved) {
@@ -150,7 +160,7 @@ function openTokenEditor(token, onSaved) {
       label: token ? '保存' : '创建',
       primary: true,
       onClick: async ({ button }) => {
-        if (!values.name.value.trim()) {
+        if (!values.name.input.value.trim()) {
           notify('请输入密钥名称');
           values.name.input.focus();
           return;
@@ -490,6 +500,22 @@ export function initHostConsole(bag) {
       event.preventDefault();
       event.stopImmediatePropagation();
       openTokenEditor(null, refreshTokens);
+      return;
+    }
+    const copyKey = target.closest?.('[data-token-copy]');
+    if (copyKey) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const token = tokens.find((item) => String(item.id) === copyKey.dataset.tokenCopy);
+      if (!token) return;
+      await runHostAction(copyKey, async () => {
+        try {
+          await copyTokenKey(token);
+          notify('完整密钥已复制');
+        } catch (error) {
+          notify(hostErrorMessage(error, '复制密钥失败'));
+        }
+      });
       return;
     }
     const edit = target.closest?.('[data-token-edit]');

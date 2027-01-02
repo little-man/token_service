@@ -14,6 +14,40 @@ const STATE_TEXT = {
   unavailable: { zh: '当前功能未开放', en: 'Not available' },
 };
 
+const CONSOLE_SIDEBAR_RULES = {
+  dashboard: ['console', 'detail'],
+  token: ['console', 'token'],
+  log: ['console', 'log'],
+  midjourney: ['console', 'midjourney'],
+  task: ['console', 'task'],
+  playground: ['chat', 'playground'],
+  video: ['video', 'minimax-h3'],
+  topup: ['personal', 'topup'],
+  invoice: ['personal', 'invoice'],
+  personal: ['personal', 'personal'],
+  routing: ['personal', 'route_policy'],
+};
+
+export function syncConsoleSidebar(adminConfig, root = document) {
+  root.querySelectorAll('#p-console .csn a[data-sub]').forEach((link) => {
+    const rule = CONSOLE_SIDEBAR_RULES[link.dataset.sub];
+    const visible =
+      !rule ||
+      (adminConfig?.[rule[0]]?.enabled === true &&
+        adminConfig?.[rule[0]]?.[rule[1]] === true);
+    link.hidden = !visible;
+    link.style.display = visible ? '' : 'none';
+  });
+
+  root.querySelectorAll('#p-console .csn .csg').forEach((group) => {
+    const links = [...group.querySelectorAll('a[data-sub]')];
+    if (links.length === 0) return;
+    const visible = links.some((link) => !link.hidden);
+    group.hidden = !visible;
+    group.style.display = visible ? '' : 'none';
+  });
+}
+
 function currentLanguage() {
   return localStorage.getItem('gr-lang-v5') === 'en' ? 'en' : 'zh';
 }

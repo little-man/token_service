@@ -13,6 +13,7 @@ import {
   protectMarketSearchMarkup,
   unmountConsolePasswordFields,
 } from './hostMarkupSafety';
+import { syncConsoleSidebar } from './hostUI';
 import {
   isGemrouterPrototypePath,
   isGemrouterShellPath,
@@ -114,6 +115,85 @@ describe('Gemrouter password autofill isolation', () => {
   test('keeps quick-start copy feedback above the modal backdrop', () => {
     const features = readSource('./hostFeatures.js');
     expect(features).toContain("toastElement.style.zIndex = '10000'");
+  });
+});
+
+describe('Gemrouter console sidebar visibility', () => {
+  const moduleCases = [
+    ['dashboard', 'console', 'detail'],
+    ['token', 'console', 'token'],
+    ['log', 'console', 'log'],
+    ['midjourney', 'console', 'midjourney'],
+    ['task', 'console', 'task'],
+    ['playground', 'chat', 'playground'],
+    ['video', 'video', 'minimax-h3'],
+    ['topup', 'personal', 'topup'],
+    ['invoice', 'personal', 'invoice'],
+    ['personal', 'personal', 'personal'],
+    ['routing', 'personal', 'route_policy'],
+  ];
+
+  function enabledConfig() {
+    return {
+      console: {
+        enabled: true,
+        detail: true,
+        token: true,
+        log: true,
+        midjourney: true,
+        task: true,
+      },
+      chat: { enabled: true, playground: true },
+      video: { enabled: true, 'minimax-h3': true },
+      personal: {
+        enabled: true,
+        topup: true,
+        invoice: true,
+        personal: true,
+        route_policy: true,
+      },
+    };
+  }
+
+  test('maps every prototype console entry to its admin module switch', () => {
+    const dom = new Window();
+    dom.document.body.innerHTML = PAGES_HTML;
+
+    for (const [sub, section, module] of moduleCases) {
+      const config = enabledConfig();
+      config[section][module] = false;
+      syncConsoleSidebar(config, dom.document);
+      expect(
+        dom.document.querySelector(`.csn a[data-sub="${sub}"]`).hidden,
+      ).toBe(true);
+    }
+  });
+
+  test('hides empty groups and restores entries when switches are re-enabled', () => {
+    const dom = new Window();
+    dom.document.body.innerHTML = PAGES_HTML;
+    const config = enabledConfig();
+    config.console.enabled = false;
+    config.chat.enabled = false;
+    config.video.enabled = false;
+    config.personal.enabled = false;
+
+    syncConsoleSidebar(config, dom.document);
+    const groups = dom.document.querySelectorAll('.csn .csg');
+    expect([...groups].every((group) => group.hidden)).toBe(true);
+
+    syncConsoleSidebar(enabledConfig(), dom.document);
+    expect([...groups].every((group) => !group.hidden)).toBe(true);
+    const links = dom.document.querySelectorAll('.csn a[data-sub]');
+    expect([...links].every((link) => !link.hidden)).toBe(true);
+  });
+
+  test('applies status config with the same defaults as the React sidebar', () => {
+    const features = readSource('./hostFeatures.js');
+    expect(features).toContain(
+      'syncConsoleSidebar(resolveAdminSidebarConfig(status));',
+    );
+    expect(features).toContain('return mergeAdminConfig(null);');
   });
 });
 

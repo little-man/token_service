@@ -28,8 +28,9 @@ import {
   getHostAuthPath,
   initHostSession,
 } from './hostSession';
-import { runHostAction } from './hostUI';
+import { runHostAction, syncConsoleSidebar } from './hostUI';
 import { unmountConsolePasswordFields } from './hostMarkupSafety';
+import { mergeAdminConfig } from '../../hooks/common/useSidebar';
 
 let activeFeatures = null;
 
@@ -52,6 +53,17 @@ async function loadStatus() {
     return await getJson('/api/status');
   } catch {
     return {};
+  }
+}
+
+function resolveAdminSidebarConfig(status) {
+  try {
+    const savedConfig = status?.SidebarModulesAdmin;
+    return mergeAdminConfig(
+      typeof savedConfig === 'string' ? JSON.parse(savedConfig) : savedConfig,
+    );
+  } catch {
+    return mergeAdminConfig(null);
   }
 }
 
@@ -854,6 +866,7 @@ export function initHostFeatures(options) {
   bag.listen(window, 'gr:routechange', (event) => activateRoute(event.detail));
   bag.listen(window, 'gr:lang', () => syncMarketHeadline());
   statusPromise.then((status) => {
+    syncConsoleSidebar(resolveAdminSidebarConfig(status));
     const base = apiBaseFromStatus(status);
     document.querySelectorAll('#p-docs .docs-code').forEach((block) => {
       block.textContent = block.textContent.replaceAll(

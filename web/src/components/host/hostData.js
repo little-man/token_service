@@ -555,12 +555,12 @@ export async function loadConsoleSummary(options = {}) {
   setText('#cs-dashboard .kcards .kcard:nth-child(3) .v', '—');
   setText(
     '#cs-dashboard .kcards .kcard:nth-child(3) .s',
-    '当前接口未提供请求数',
+    '今日消耗请求',
   );
   setText('#cs-topup .cn-card:nth-child(1) .v', money(self.quota));
   setText('#cs-topup .cn-card:nth-child(2) .v', money(self.used_quota));
   setText('#cs-topup .cn-card:nth-child(3) .v', '—');
-  setText('#cs-topup .cn-card:nth-child(3) .s', '当前接口未提供请求数');
+  setText('#cs-topup .cn-card:nth-child(3) .s', '今日消耗请求');
   setText('#cs-personal .st-h', self.username || '—');
   setText(
     '#cs-personal .st-ava span',
@@ -599,46 +599,15 @@ export async function loadConsoleSummary(options = {}) {
     trialNote.textContent =
       '真实请求将按当前账号计费；结果与用量以实际返回为准。';
 
-  if (options.includeActivity === false) return;
-
-  const now = Math.floor(Date.now() / 1000);
-  // 『今日』按用户本地时区的零点起算，不用 UTC 日界。
-  const local = new Date();
-  const dayStart = Math.floor(
-    new Date(local.getFullYear(), local.getMonth(), local.getDate()).getTime() /
-      1000,
-  );
-  const stat = await getJson(
-    `/api/log/self/stat?type=0&start_timestamp=${dayStart}&end_timestamp=${now}`,
-  ).catch(() => null);
+  const includeActivity = options.includeActivity !== false;
+  const { stat, requestCount, now, dayStart } = await fetchTodayActivity();
   if (!isLatestRequest('summary', version)) return;
-  setText('#cs-log .cn-cards .cn-card:nth-child(2) .v', '—');
-  setText('#cs-log .cn-cards .cn-card:nth-child(2) .s', '当前接口未提供请求数');
-  if (!stat) {
-    setText('#cs-log .cn-cards .cn-card:nth-child(1) .v', '—');
-    setText('#cs-log .cn-cards .cn-card:nth-child(3) .v', '—');
-    setText('#cs-log .cn-cards .cn-card:nth-child(4) .v', '—');
-  }
+  const requestText =
+    requestCount == null ? '—' : Number(requestCount).toLocaleString('en-US');
+  setText('#cs-dashboard .kcards .kcard:nth-child(3) .v', requestText);
+  setText('#cs-topup .cn-card:nth-child(3) .v', requestText);
+  applyLogStatCards(stat, requestText);
   if (stat) {
-    setText('#cs-dashboard .kcards .kcard:nth-child(3) .v', '—');
-    setText(
-      '#cs-dashboard .kcards .kcard:nth-child(3) .s',
-      '当前接口未提供请求数',
-    );
-    setText('#cs-log .cn-cards .cn-card:nth-child(1) .v', money(stat.quota));
-    setText('#cs-log .cn-cards .cn-card:nth-child(2) .v', '—');
-    setText(
-      '#cs-log .cn-cards .cn-card:nth-child(2) .s',
-      '当前接口未提供请求数',
-    );
-    setText(
-      '#cs-log .cn-cards .cn-card:nth-child(3) .v',
-      stat.rpm == null ? '—' : Number(stat.rpm).toFixed(1),
-    );
-    setText(
-      '#cs-log .cn-cards .cn-card:nth-child(4) .v',
-      stat.tpm == null ? '—' : Number(stat.tpm).toFixed(1),
-    );
     const dashboardCards = document.querySelectorAll('#cs-dashboard .cn-card');
     dashboardCards.forEach((card) => {
       const title = card.querySelector('.t')?.textContent;
@@ -656,6 +625,8 @@ export async function loadConsoleSummary(options = {}) {
       }
     });
   }
+  if (!includeActivity) return;
+  renderConsumptionMix(stat);
 
   const trendStart = dayStart - 13 * 86400;
   const days = await getJson(
@@ -687,10 +658,9 @@ export async function loadConsoleSummary(options = {}) {
   document.querySelectorAll('#cs-dashboard .cn-card').forEach((card) => {
     const title = card.querySelector('.t')?.textContent;
     if (['调用次数分布', '调用次数排行', 'Uptime'].includes(title)) {
-      const value = card.querySelector('.v');
-      const sub = card.querySelector('.s');
-      if (value) value.textContent = '—';
-      if (sub) sub.textContent = '当前接口未提供该统计';
+      // 这些统计需要后端新增聚合/监控接口，先隐藏避免展示假数据。
+      card.remove();
+      return;
     }
     const sub = card.querySelector('.s');
     if (title === '密钥管理' && sub)
@@ -714,24 +684,130 @@ export async function loadConsoleSummary(options = {}) {
             : `所选周期 token · 额度 ${money(totals.quota)}`;
     }
   });
+}
+
+async function fetchTodayActivity() {
+  const now = Math.floor(Date.now() / 1000);
+  // 『今日』按用户本地时区的零点起算，不用 UTC 日界。
+  const local = new Date();
+  const dayStart = Math.floor(
+    new Date(local.getFullYear(), local.getMonth(), local.getDate()).getTime() /
+      1000,
+  );
+  const [stat, requestCount] = await Promise.all([
+    getJson(
+      `/api/log/self/stat?type=0&start_timestamp=${dayStart}&end_timestamp=${now}`,
+    ).catch(() => null),
+    // 请求数用消耗日志的分页总数，无需后端新增统计字段。
+    getJson(
+      `/api/log/self?type=2&start_timestamp=${dayStart}&end_timestamp=${now}&p=1&page_size=1`,
+    )
+      .then((data) => Number(data?.total || 0))
+      .catch(() => null),
+  ]);
+  return { stat, requestCount, now, dayStart };
+}
+
+function applyLogStatCards(stat, requestText) {
+  setText('#cs-log .cn-cards .cn-card:nth-child(1) .v', stat ? money(stat.quota) : '—');
+  setText('#cs-log .cn-cards .cn-card:nth-child(2) .v', requestText);
+  setText('#cs-log .cn-cards .cn-card:nth-child(2) .s', '今日消耗请求');
+  setText(
+    '#cs-log .cn-cards .cn-card:nth-child(3) .v',
+    stat?.rpm == null ? '—' : Number(stat.rpm).toFixed(1),
+  );
+  setText(
+    '#cs-log .cn-cards .cn-card:nth-child(4) .v',
+    stat?.tpm == null ? '—' : Number(stat.tpm).toFixed(1),
+  );
+}
+
+export async function loadConsoleLogStats() {
+  const { stat, requestCount } = await fetchTodayActivity();
+  const requestText =
+    requestCount == null ? '—' : Number(requestCount).toLocaleString('en-US');
+  applyLogStatCards(stat, requestText);
+}
+
+function renderConsumptionMix(stat) {
   const distribution = document.querySelector(
     '#cs-dashboard .dash-grid .panel:nth-child(2) .panel-b',
   );
-  if (distribution) {
-    distribution.textContent = '当前接口未提供按模型类型的消耗分布';
+  if (!distribution) return;
+  if (!stat) {
+    distribution.textContent = '消耗分布暂不可用';
+    return;
   }
+  const parts = [
+    ['文本对话', Number(stat.text_display_amount || 0), 'var(--navy)'],
+    ['图片生成', Number(stat.image_display_amount || 0), 'var(--navy2)'],
+    ['视频生成', Number(stat.video_display_amount || 0), 'var(--ink2)'],
+  ];
+  const total = parts.reduce((acc, part) => acc + part[1], 0);
+  if (total <= 0) {
+    distribution.textContent = '今日暂无消耗记录';
+    return;
+  }
+  setHtml(
+    distribution,
+    parts
+      .filter((part) => part[1] > 0)
+      .map(([label, amount, color]) => {
+        const share = (amount / total) * 100;
+        return `<div><div class="side-row" style="border:0;padding:0"><span>${label} · $${amount.toFixed(2)}</span><b>${share.toFixed(1)}%</b></div>`
+          + `<div class="bar" style="height:2px;background:var(--line);position:relative;margin-top:7px"><i style="position:absolute;inset:0 auto 0 0;width:${Math.min(100, share)}%;background:${color}"></i></div></div>`;
+      })
+      .join(''),
+  );
 }
 
-export async function loadConsoleTokens() {
+function normalizeDashboard() {
+  const root = document.getElementById('cs-dashboard');
+  if (!root) return;
+  root.querySelectorAll('.cn-card').forEach((card) => {
+    const title = card.querySelector('.t')?.textContent;
+    if (title === '大模型部署定制服务') {
+      const button = card.querySelector('button');
+      if (button && !button.dataset.grBound) {
+        button.dataset.grBound = 'true';
+        button.removeAttribute('data-toast');
+        button.textContent = '联系我们';
+        button.addEventListener('click', () => {
+          if (window.GR_goPath) window.GR_goPath('/contact');
+          else window.location.assign('/contact');
+        });
+      }
+    }
+    if (title === '常见问答' && !card.dataset.grBound) {
+      card.dataset.grBound = 'true';
+      card.style.cursor = 'pointer';
+      const sub = card.querySelector('.s');
+      if (sub) sub.textContent = '点击查看接入与计费文档';
+      card.addEventListener('click', () => {
+        if (window.GR_goPath) window.GR_goPath('/docs');
+        else window.location.assign('/docs');
+      });
+    }
+  });
+}
+
+export async function loadConsoleTokens(params = {}) {
   const tbody = document.querySelector('#cs-token .tbl tbody');
   if (!tbody) return;
+  const page = Math.max(1, Number(params.page || 1));
+  const pageSize = 20;
   setRows(
     tbody,
     '<tr><td colspan="10" style="padding:22px 0;color:var(--muted)">正在加载密钥…</td></tr>',
   );
-  const data = await getJson('/api/token/?p=1&page_size=50');
+  const data = await getJson(`/api/token/?p=${page}&page_size=${pageSize}`);
   const items = data?.items || data || [];
   if (!Array.isArray(items)) throw new Error('密钥响应格式无效');
+  window.__grConsoleTokenPage = {
+    page,
+    pageSize,
+    total: Number(data?.total || items.length || 0),
+  };
   setRows(
     tbody,
     items.length
@@ -874,7 +950,10 @@ export function initHostData(
   }
   if (route.page !== 'console' || !hasHostSession()) return;
   const needsSummary = ['dashboard', 'topup', 'personal'].includes(route.sub);
-  if (route.sub === 'dashboard') setRegionState('#cs-dashboard', 'loading');
+  if (route.sub === 'dashboard') {
+    normalizeDashboard();
+    setRegionState('#cs-dashboard', 'loading');
+  }
   if (route.sub === 'topup') setRegionState('#cs-topup .cn-cards', 'loading');
   if (needsSummary) {
     const summaryVersion = requestVersions.summary + 1;
@@ -900,6 +979,9 @@ export function initHostData(
   }
   if (route.sub === 'log') {
     setRegionState('#cs-log .cn-cards', 'loading');
+    loadConsoleLogStats().catch((error) => {
+      console.error('[gemrouter-host] log stats unavailable', error);
+    });
     loadConsoleLogs()
       .then(() => {
         setRegionState('#cs-log .cn-cards', 'ready');

@@ -131,71 +131,351 @@ function showDetails(title, value) {
   view.body.appendChild(pre);
 }
 
-async function legacyPost(url, body) {
-  const response = await API.post(url, body, { skipErrorHandler: true });
-  const payload = response.data;
-  if (payload?.success === false || (payload?.message && payload.message !== 'success')) {
-    throw new Error(payload?.data || payload?.message || '操作失败');
-  }
-  return payload?.data ?? payload;
-}
-
 function parseAmount(selector) {
   const raw = document.querySelector(selector)?.textContent || '';
   const value = Number(raw.replace(/[^0-9.-]/g, ''));
   return Number.isFinite(value) ? value : 0;
 }
 
+// 金额型支付渠道：报价与下单接口均已存在于后端，前端按 topup/info 开关渲染。
+const TOPUP_CHANNELS = [
+  {
+    key: 'stripe',
+    label: 'Stripe（银行卡 / Apple Pay）',
+    enabled: (info) => info?.enable_stripe_topup,
+    quote: '/api/user/stripe/amount',
+    pay: '/api/user/stripe/pay',
+    payload: (amount) => ({ amount, payment_method: 'stripe' }),
+  },
+  {
+    key: 'epay',
+    label: '在线支付（支付宝 / 微信）',
+    enabled: (info) => info?.enable_online_topup,
+    quote: '/api/user/amount',
+    pay: '/api/user/pay',
+    payload: (amount, method) => ({ amount, payment_method: method || 'alipay' }),
+  },
+  {
+    key: 'antom',
+    label: 'Antom 国际支付',
+    enabled: (info) => info?.enable_antom_topup,
+    quote: '/api/user/antom/amount',
+    pay: '/api/user/antom/pay',
+    payload: (amount) => ({ amount }),
+  },
+  {
+    key: 'waffo',
+    label: 'Waffo 支付',
+    enabled: (info) => info?.enable_waffo_topup,
+    quote: '/api/user/waffo/amount',
+    pay: '/api/user/waffo/pay',
+    payload: (amount) => ({ amount }),
+  },
+];
+
+function normalizeTopupCopy() {
+  const root = document.getElementById('cs-topup');
+  if (!root) return;
+  // 保留定价页同款卡片结构，但原型估算值（约 X 张、固定赠送比例）全部改为实时报价。
+  root.querySelectorAll('.pcard').forEach((card) => {
+    const get = card.querySelector('.pc-get');
+    if (get) get.textContent = '实得金额以实时报价为准';
+    const list = card.querySelector('.pc-list');
+    if (list) {
+      list.replaceChildren();
+      const item = document.createElement('li');
+      const span = document.createElement('span');
+      span.textContent = '实时报价计算中…';
+      item.appendChild(span);
+      list.appendChild(item);
+    }
+  });
+  root.querySelectorAll('.pc-tag').forEach((tag) => {
+    if (/赠/.test(tag.textContent)) {
+      const cleaned = tag.textContent.replace(/[·\s]*赠\s*\d+%/g, '').trim();
+      tag.textContent = cleaned || '套餐';
+    }
+  });
+  root.querySelectorAll('.pr-lad .lad-i').forEach((item) => {
+    item.querySelector('em')?.remove();
+    const small = item.querySelector('small');
+    if (small) small.textContent = '实时报价';
+  });
+  const foot = root.querySelector('.pr-foot');
+  if (foot) {
+    foot.textContent = '主要模型按量计费、不自动扣款、余额不清零；套餐与赠送以后端实时报价为准。';
+  }
+  const ladderNote = root.querySelector('.lad-note');
+  if (ladderNote) ladderNote.textContent = '快捷金额仅用于选择充值数额，实际赠送与到账以支付前报价为准。';
+}
+
+function planRow(label, value) {
+  const item = document.createElement('li');
+  const span = document.createElement('span');
+  span.textContent = label;
+  const bold = document.createElement('b');
+  bold.textContent = value;
+  item.append(span, bold);
+  return item;
+}
+
+function renderPlanQuote(card, quote, modelCount) {
+  const plan = card.getAttribute('data-plan');
+  const get = card.querySelector('.pc-get');
+  if (get) get.textContent = `实得 $${quote.credit.toFixed(2)} 余额`;
+  const list = card.querySelector('.pc-list');
+  if (list) {
+    list.replaceChildren(
+      planRow('到账余额', `$${quote.credit.toFixed(2)}`),
+      planRow('优惠（含倍率）', quote.bonus > 0 ? `+$${quote.bonus.toFixed(2)}` : '—'),
+      planRow('模型权限', modelCount ? `全部 ${modelCount} 个模型` : '全部模型'),
+      plan === 'group'
+        ? planRow('对公与开票', '支持对公 · 合并开票')
+        : planRow('计费方式', '按 token 结算'),
+    );
+  }
+  const tag = card.querySelector('.pc-tag');
+  if (tag && quote.bonus > 0 && quote.payAmount > 0) {
+    const rate = Math.round((quote.bonus / Math.max(quote.payAmount, 0.01)) * 100);
+    if (rate > 0 && rate <= 100) {
+      const prefix = plan === 'main' ? '最受欢迎 · ' : plan === 'group' ? '对公 · ' : '';
+      tag.textContent = `${prefix}优惠 ${rate}%`;
+    }
+  }
+}
+
+async function quoteChannel(channel, amount) {
+  const quote = await writeJson('post', channel.quote, { amount });
+  return {
+    credit: Number(quote?.quota_to_add || 0) / 500000,
+    payAmount: Number(quote?.pay_amount ?? amount),
+    currency: quote?.pay_currency || 'USD',
+    bonus:
+      Number(quote?.quota_to_add || 0) / 500000 -
+      Number(quote?.charged_usd ?? amount),
+  };
+}
+
+async function requestChannelPay(channel, amount, epayMethod) {
+  const response = await API.post(channel.pay, channel.payload(amount, epayMethod), {
+    skipErrorHandler: true,
+  });
+  const payload = response.data;
+  if (!payload || payload.success === false) {
+    throw new Error(payload?.data || payload?.message || '支付发起失败');
+  }
+  const checkout =
+    payload?.url || payload?.data?.pay_link || payload?.data?.payment_url;
+  if (!checkout) throw new Error('支付接口未返回收银台地址');
+  const url = new URL(checkout, window.location.origin);
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('收银台地址无效');
+  return url.href;
+}
+
 function initWallet(bag, onAccountChanged) {
   const pay = clone(document.getElementById('pmGo'));
   if (!pay) return;
+  normalizeTopupCopy();
+  const mask = document.getElementById('pmMask');
+  const channelSelect = document.createElement('select');
+  channelSelect.id = 'grPayChannel';
+  channelSelect.setAttribute('aria-label', '支付方式');
+  const epaySelect = document.createElement('select');
+  epaySelect.id = 'grEpayMethod';
+  epaySelect.setAttribute('aria-label', '在线支付方式');
+  epaySelect.style.display = 'none';
+  const methodRow = document.createElement('div');
+  methodRow.className = 'pm-methods';
+  methodRow.style.display = 'grid';
+  methodRow.style.gap = '8px';
+  methodRow.style.margin = '10px 0';
+  const methodLabel = textBlock('支付方式', 'note');
+  methodRow.append(methodLabel, channelSelect, epaySelect);
+  pay.before(methodRow);
+
+  let channels = [];
+  let quoteSequence = 0;
+  const infoPromise = getJson('/api/user/topup/info').catch(() => ({}));
+  const currentChannel = () =>
+    channels.find((channel) => channel.key === channelSelect.value) || channels[0];
+
+  const applyQuote = (quote) => {
+    const bonusElement = document.getElementById('pmBonus');
+    const payElement = document.getElementById('pmPay');
+    if (bonusElement) {
+      bonusElement.textContent = `${quote.bonus >= 0 ? '+' : ''}$${quote.bonus.toFixed(2)}`;
+    }
+    if (payElement) payElement.textContent = `${quote.payAmount.toFixed(2)} ${quote.currency}`;
+    const summary = document.querySelectorAll('#cs-topup .pr-pb-num b');
+    if (summary[0]) summary[0].textContent = `${quote.bonus >= 0 ? '+' : ''}$${quote.bonus.toFixed(2)}`;
+    if (summary[1]) summary[1].textContent = `$${quote.credit.toFixed(2)}`;
+    if (summary[2]) summary[2].textContent = `${quote.payAmount.toFixed(2)} ${quote.currency}`;
+    const goButton = document.querySelector('#cs-topup .pr-go');
+    if (goButton) goButton.textContent = `支付 ${quote.payAmount.toFixed(2)} ${quote.currency} →`;
+    const bonusLabel = document.querySelector('#cs-topup .pr-pb-num > div:first-child > span');
+    if (bonusLabel) bonusLabel.textContent = '优惠（含分组倍率）';
+    const customGet = document.querySelector('#cs-topup .pcus-l .pc-get');
+    if (customGet) {
+      customGet.textContent = `实得 $${quote.credit.toFixed(2)} 余额 · 优惠 ${quote.bonus >= 0 ? '+' : ''}$${quote.bonus.toFixed(2)}`;
+    }
+    const activeLadder = document.querySelector('#cs-topup .pr-lad .lad-i.on small');
+    if (activeLadder) activeLadder.textContent = `到账 $${quote.credit.toFixed(2)}`;
+    const note = mask?.querySelector('.pm-note');
+    if (note) note.textContent = '金额以后端实时报价为准；支付完成后由支付回调确认到账';
+  };
+  const applyQuoteError = () => {
+    const bonusElement = document.getElementById('pmBonus');
+    if (bonusElement) bonusElement.textContent = '—';
+    const note = mask?.querySelector('.pm-note');
+    if (note) note.textContent = '报价暂不可用，点击支付时将重新获取后端报价';
+  };
+
+  const fillPlanQuotes = async () => {
+    const channel = currentChannel();
+    const root = document.getElementById('cs-topup');
+    if (!channel || !root) return;
+    const modelCount = await getJson('/api/user/models')
+      .then((data) => (Array.isArray(data) ? data.length : data?.items?.length || data?.models?.length || 0))
+      .catch(() => 0);
+    const cards = [...root.querySelectorAll('.pcard[data-amount]')]
+      .filter((card) => card.getAttribute('data-plan') !== 'custom');
+    await Promise.all(cards.map(async (card) => {
+      try {
+        const quote = await quoteChannel(channel, Number(card.getAttribute('data-amount')));
+        renderPlanQuote(card, quote, modelCount);
+      } catch {
+        const get = card.querySelector('.pc-get');
+        if (get) get.textContent = '实时报价暂不可用';
+      }
+    }));
+  };
+
+  const refreshQuote = async () => {
+    const channel = currentChannel();
+    const amount = parseAmount('#pmAmt');
+    if (!channel || amount <= 0) return;
+    const sequence = ++quoteSequence;
+    try {
+      const quote = await quoteChannel(channel, amount);
+      if (sequence === quoteSequence) applyQuote(quote);
+    } catch (error) {
+      if (sequence === quoteSequence) {
+        console.error('[gemrouter-host] topup quote unavailable', error);
+        applyQuoteError();
+      }
+    }
+  };
+  const scheduleQuote = () => {
+    clearTimeout(methodRow._quoteTimer);
+    methodRow._quoteTimer = setTimeout(refreshQuote, 350);
+  };
+  channelSelect.addEventListener('change', () => {
+    epaySelect.style.display = channelSelect.value === 'epay' && epaySelect.options.length ? '' : 'none';
+    scheduleQuote();
+    fillPlanQuotes();
+  });
+  epaySelect.addEventListener('change', scheduleQuote);
+  const amountElement = document.getElementById('pmAmt');
+  if (amountElement) {
+    const observer = new MutationObserver(scheduleQuote);
+    observer.observe(amountElement, { childList: true, characterData: true, subtree: true });
+    bag.listeners.push(() => observer.disconnect());
+  }
+  if (mask) {
+    const observer = new MutationObserver(() => {
+      if (mask.classList.contains('open')) scheduleQuote();
+    });
+    observer.observe(mask, { attributes: true, attributeFilter: ['class'] });
+    bag.listeners.push(() => observer.disconnect());
+  }
+
+  infoPromise.then((info) => {
+    channels = TOPUP_CHANNELS.filter((channel) => channel.enabled(info));
+    channelSelect.replaceChildren();
+    if (!channels.length) {
+      channelSelect.appendChild(new Option('当前站点未开放在线充值', ''));
+      pay.disabled = true;
+    }
+    channels.forEach((channel) => channelSelect.appendChild(new Option(channel.label, channel.key)));
+    const methods = Array.isArray(info?.pay_methods) ? info.pay_methods : [];
+    methods.forEach((method) => {
+      const value = method?.type || method?.value || method?.name;
+      const label = method?.name || method?.label || value;
+      if (value) epaySelect.appendChild(new Option(label, value));
+    });
+    scheduleQuote();
+    fillPlanQuotes();
+  });
+
   pay.addEventListener('click', async () => {
     if (!hasHostSession()) {
       window.GR_authOpen?.('login');
       return;
     }
     await runHostAction(pay, async () => {
-    try {
-      const amount = parseAmount('#pmAmt');
-      if (amount <= 0) throw new Error('充值金额无效');
-      const info = await getJson('/api/user/topup/info');
-      if (!info?.enable_stripe_topup) throw new Error('当前站点未开放 Stripe 充值');
-      if (info.real_name_verification_required && !info.real_name_verified) {
-        window.location.assign('/console/real-name-verification');
-        return;
+      try {
+        const amount = parseAmount('#pmAmt');
+        if (amount <= 0) throw new Error('充值金额无效');
+        const channel = currentChannel();
+        if (!channel) throw new Error('当前站点未开放在线充值');
+        const info = await infoPromise;
+        if (info.real_name_verification_required && !info.real_name_verified) {
+          window.location.assign('/console/real-name-verification');
+          return;
+        }
+        // 支付前以后端最新报价刷新展示，避免原型赠送文案误导。
+        applyQuote(await quoteChannel(channel, amount));
+        const checkout = await requestChannelPay(channel, amount, epaySelect.value);
+        const popup = window.open(checkout, '_blank', 'noopener,noreferrer');
+        if (popup) popup.opener = null;
+        notify('已打开收银台；到账状态请在支付完成后查看钱包订单');
+        await loadWallet();
+        await onAccountChanged();
+      } catch (error) {
+        notify(hostErrorMessage(error, '支付发起失败'));
       }
-      const quote = await legacyPost('/api/user/stripe/amount', { amount });
-      const credit = Number(quote?.quota_to_add || 0) / 500000;
-      const payAmount = Number(quote?.pay_amount ?? amount);
-      const currency = quote?.pay_currency || 'USD';
-      const bonusElement = document.getElementById('pmBonus');
-      const payElement = document.getElementById('pmPay');
-      if (bonusElement) {
-        const bonus = credit - Number(quote?.charged_usd ?? payAmount);
-        bonusElement.textContent = `${bonus >= 0 ? '+' : ''}$${bonus.toFixed(2)}`;
-      }
-      if (payElement) payElement.textContent = `${payAmount.toFixed(2)} ${currency}`;
-      const note = document.querySelector('#pmMask .pm-note');
-      if (note) note.textContent = '金额以后端报价为准；支付完成后由支付回调确认到账';
-      const result = await legacyPost('/api/user/stripe/pay', {
-        amount,
-        payment_method: 'stripe',
-      });
-      if (!result?.pay_link) throw new Error('支付接口未返回收银台地址');
-      const checkoutURL = new URL(result.pay_link, window.location.origin);
-      if (!['http:', 'https:'].includes(checkoutURL.protocol)) {
-        throw new Error('收银台地址无效');
-      }
-      const checkout = window.open(checkoutURL.href, '_blank', 'noopener,noreferrer');
-      if (checkout) checkout.opener = null;
-      notify('已打开收银台；到账状态请在支付完成后查看钱包订单');
-      await loadWallet();
-      await onAccountChanged();
-    } catch (error) {
-      notify(hostErrorMessage(error, '支付发起失败'));
-    }
     });
   });
+}
+
+function initRedeem(bag, onAccountChanged) {
+  const shell = document.querySelector('#cs-topup .pr-shell');
+  if (!shell) return;
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  panel.style.marginTop = '16px';
+  const body = document.createElement('div');
+  body.className = 'panel-b';
+  const row = document.createElement('div');
+  row.className = 'cn-bar';
+  row.style.border = '0';
+  row.style.padding = '0';
+  const input = document.createElement('input');
+  input.placeholder = '请输入兑换码';
+  input.setAttribute('aria-label', '兑换码');
+  const button = document.createElement('button');
+  button.className = 'btn btn-sm';
+  button.type = 'button';
+  button.textContent = '兑换';
+  button.addEventListener('click', async () => {
+    await runHostAction(button, async () => {
+      try {
+        const key = input.value.trim();
+        if (!key) throw new Error('请输入兑换码');
+        await writeJson('post', '/api/user/topup', { key });
+        input.value = '';
+        notify('兑换成功，余额已到账');
+        await loadWallet();
+        await onAccountChanged();
+      } catch (error) {
+        notify(hostErrorMessage(error, '兑换失败'));
+      }
+    });
+  });
+  row.append(input, button);
+  body.append(textBlock('兑换码充值：兑换成功后额度立即到账。', 'note'), row);
+  panel.appendChild(body);
+  shell.after(panel);
 }
 
 function updateAccountPager(rootId, attribute, page, total) {
@@ -275,6 +555,7 @@ async function loadInvoice(params = {}) {
     if (values[1]) values[1].textContent = `$${Number(summary?.invoiced_amount || 0).toFixed(2)}`;
     if (values[2]) values[2].textContent = `$${Number(summary?.invoiceable_amount || 0).toFixed(2)}`;
     window.__grInvoiceOrders = Array.isArray(orders) ? orders : [];
+    renderInvoiceOrderChoices();
     updateAccountPager('cs-invoice', 'invoice-page', page, records?.total || 0);
     const items = records?.items || [];
     if (tbody) {
@@ -298,24 +579,101 @@ async function loadInvoice(params = {}) {
   }
 }
 
+function renderInvoiceOrderChoices() {
+  const box = document.getElementById('grInvoiceOrderChoices');
+  if (!box) return;
+  const orders = window.__grInvoiceOrders || [];
+  box.replaceChildren();
+  if (!orders.length) {
+    box.appendChild(textBlock('当前没有可开票的充值订单。', 'note'));
+    return;
+  }
+  orders.forEach((order) => {
+    const amount = Number(order.invoiceable_amount || 0);
+    const label = document.createElement('label');
+    label.className = 'side-row';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = amount > 0;
+    checkbox.disabled = amount <= 0;
+    checkbox.value = order.topup_id;
+    checkbox.dataset.amount = String(amount);
+    const text = document.createElement('span');
+    text.textContent = `${order.trade_no || `订单 ${order.topup_id}`} · 可开票 $${amount.toFixed(2)}`;
+    label.append(checkbox, text);
+    box.appendChild(label);
+  });
+}
+
+function initInvoiceView() {
+  const root = document.getElementById('cs-invoice');
+  if (!root) return;
+  const form = root.querySelector('.cn-bar');
+  if (form && !root.querySelector('#grInvoiceTitleType')) {
+    const titleType = document.createElement('select');
+    titleType.id = 'grInvoiceTitleType';
+    titleType.append(new Option('个人抬头', 'personal'), new Option('企业抬头', 'company'));
+    const invoiceType = document.createElement('select');
+    invoiceType.id = 'grInvoiceType';
+    invoiceType.append(
+      new Option('电子普通发票', 'electronic_ordinary'),
+      new Option('电子专用发票', 'electronic_special'),
+    );
+    const taxNo = document.createElement('input');
+    taxNo.id = 'grInvoiceTaxNo';
+    taxNo.placeholder = '企业税号（企业抬头必填）';
+    form.append(titleType, invoiceType, taxNo);
+    const choices = document.createElement('div');
+    choices.id = 'grInvoiceOrderChoices';
+    choices.style.margin = '0 0 10px';
+    form.before(choices);
+    choices.before(textBlock('勾选需要开票的充值订单（可多选合并开票）：', 'note'));
+  }
+  const applyPanel = root.querySelector('.panel');
+  const recordHeading = [...root.querySelectorAll('.pane-h')].find((heading) =>
+    /开票记录/.test(heading.textContent),
+  );
+  const recordPanel = recordHeading?.nextElementSibling;
+  const tabs = [...root.querySelectorAll('.cn-tabs .chip')];
+  const showView = (records) => {
+    if (applyPanel) applyPanel.hidden = records;
+    if (recordHeading) recordHeading.hidden = !records;
+    if (recordPanel) recordPanel.hidden = !records;
+    tabs.forEach((tab, index) => {
+      tab.setAttribute('aria-pressed', String(records ? index === tabs.length - 1 : index < tabs.length - 1));
+    });
+  };
+  tabs.forEach((tab, index) => {
+    tab.removeAttribute('data-toast');
+    tab.addEventListener('click', () => showView(index === tabs.length - 1));
+  });
+  root.querySelectorAll('.cn-bar [data-toast]').forEach((button) => {
+    button.removeAttribute('data-toast');
+  });
+}
+
 async function submitInvoice(root) {
   const inputs = root.querySelectorAll('.cn-bar input');
   const email = inputs[0]?.value.trim() || '';
   const title = inputs[1]?.value.trim() || '';
+  const titleType = root.querySelector('#grInvoiceTitleType')?.value || 'personal';
+  const invoiceType = root.querySelector('#grInvoiceType')?.value || 'electronic_ordinary';
+  const taxNo = root.querySelector('#grInvoiceTaxNo')?.value.trim() || '';
   if (!email || !title) throw new Error('请填写收票邮箱和发票抬头');
-  const orders = window.__grInvoiceOrders || [];
-  const items = orders
-    .filter((order) => Number(order.invoiceable_amount) > 0)
-    .map((order) => ({
-      topup_id: order.topup_id,
-      invoice_amount: Number(order.invoiceable_amount),
-    }));
-  if (!items.length) throw new Error('当前没有可开票订单');
+  if (titleType === 'company' && !taxNo) throw new Error('企业抬头需要填写税号');
+  const items = [...root.querySelectorAll('#grInvoiceOrderChoices input[type="checkbox"]:checked')]
+    .map((checkbox) => ({
+      topup_id: Number(checkbox.value),
+      invoice_amount: Number(checkbox.dataset.amount || 0),
+    }))
+    .filter((item) => item.topup_id && item.invoice_amount > 0);
+  if (!items.length) throw new Error('请选择需要开票的订单');
   await writeJson('put', '/api/user/invoice/profile', {
-    title_type: 'personal',
-    invoice_type: 'electronic_ordinary',
+    title_type: titleType,
+    invoice_type: invoiceType,
     title,
     email,
+    tax_no: taxNo,
   });
   await writeJson('post', '/api/user/invoice/request', { items, remark: '' });
   notify('开票申请已提交');
@@ -489,6 +847,9 @@ async function loadRouting() {
 function initRouting(bag) {
   const root = document.getElementById('cs-routing');
   if (!root) return;
+  root.querySelectorAll('[data-toast]').forEach((button) => {
+    button.removeAttribute('data-toast');
+  });
   bag.listen(root, 'click', async (event) => {
     const mode = event.target.closest?.('[data-route-mode]');
     if (mode) {
@@ -519,6 +880,76 @@ function initRouting(bag) {
   }, true);
 }
 
+function openEmailRebind(onDone) {
+  const view = accountModal('更换绑定邮箱');
+  const email = makeField('新邮箱地址', 'email');
+  const code = makeField('邮箱验证码', 'code');
+  const send = actionButton('发送验证码', false, async () => {
+    const value = email.input.value.trim();
+    if (!value) throw new Error('请输入新邮箱地址');
+    await getJson(`/api/verification?email=${encodeURIComponent(value)}&turnstile=`);
+    notify('验证码已发送，请查收新邮箱');
+  });
+  view.body.append(
+    email.wrapper,
+    send,
+    code.wrapper,
+    textBlock('验证码发送到新邮箱；若站点未开启邮箱验证，可留空直接保存。'),
+  );
+  view.footer.appendChild(actionButton('确认换绑', true, async () => {
+    const value = email.input.value.trim();
+    if (!value) throw new Error('请输入新邮箱地址');
+    await writeJson('put', '/api/user/self', {
+      email: value,
+      verification_code: code.input.value.trim(),
+    });
+    view.close();
+    notify('邮箱已更新');
+    await onDone?.();
+  }));
+}
+
+function openPhoneRebind(onDone) {
+  const view = accountModal('更换绑定手机号');
+  const phone = makeField('新手机号', 'phone');
+  const code = makeField('短信验证码', 'code');
+  const send = actionButton('发送验证码', false, async () => {
+    const value = phone.input.value.trim();
+    if (!value) throw new Error('请输入新手机号');
+    await getJson(`/api/user/self/sms_bind_verification?phone=${encodeURIComponent(value)}`);
+    notify('验证码已发送，请查收短信');
+  });
+  view.body.append(phone.wrapper, send, code.wrapper);
+  view.footer.appendChild(actionButton('确认换绑', true, async () => {
+    const value = phone.input.value.trim();
+    if (!value) throw new Error('请输入新手机号');
+    await writeJson('post', '/api/user/self/phone/bind', {
+      phone: value,
+      sms_verification_code: code.input.value.trim(),
+    });
+    view.close();
+    notify('手机号已更新');
+    await onDone?.();
+  }));
+}
+
+function openTelegramBind(botName) {
+  const view = accountModal('绑定 Telegram');
+  view.body.appendChild(
+    textBlock('请在下方 Telegram 官方组件中完成授权，授权后会自动返回本站。'),
+  );
+  const holder = document.createElement('div');
+  const script = document.createElement('script');
+  script.src = 'https://telegram.org/js/telegram-widget.js?22';
+  script.async = true;
+  script.setAttribute('data-telegram-login', botName);
+  script.setAttribute('data-size', 'large');
+  script.setAttribute('data-auth-url', '/api/oauth/telegram/bind');
+  script.setAttribute('data-request-access', 'write');
+  holder.appendChild(script);
+  view.body.appendChild(holder);
+}
+
 function syncOAuthTiles(root, user, bindings) {
   const userFields = {
     G: user?.github_id,
@@ -530,7 +961,7 @@ function syncOAuthTiles(root, user, bindings) {
   root.querySelectorAll('.st-tile').forEach((tile) => {
     const provider = tile.querySelector('.st-ico')?.textContent.trim();
     if (!(provider in userFields)) return;
-    const externallyBound = (bindings || []).some((binding) => {
+    const matchedBinding = (bindings || []).find((binding) => {
       const name = String(
         binding.provider_slug || binding.provider || binding.provider_name || '',
       ).toLowerCase();
@@ -540,23 +971,47 @@ function syncOAuthTiles(root, user, bindings) {
         || (provider === 'T' && name.includes('telegram'))
         || (provider === 'L' && name.includes('linux'));
     });
-    const bound = Boolean(userFields[provider] || externallyBound);
+    const bound = Boolean(userFields[provider] || matchedBinding);
     tile.classList.toggle('on', bound);
     const detail = tile.querySelector('.st-tl span');
     if (detail) detail.textContent = bound ? '已绑定' : '未绑定';
     const button = tile.querySelector('.st-link');
     if (button) {
-      button.textContent = bound ? '已绑定' : '绑定';
-      button.disabled = bound;
+      const unbindId = matchedBinding?.provider_id ?? matchedBinding?.id;
+      if (bound && unbindId != null) {
+        button.textContent = '解绑';
+        button.disabled = false;
+        button.dataset.unbindProvider = String(unbindId);
+        button.removeAttribute('data-toast');
+      } else {
+        button.textContent = bound ? '已绑定' : '绑定';
+        button.disabled = bound;
+        delete button.dataset.unbindProvider;
+      }
     }
   });
 }
 
+const NOTIFY_TYPES = [
+  { key: 'email', label: '邮件通知' },
+  { key: 'webhook', label: 'Webhook 通知' },
+  { key: 'bark', label: 'Bark 通知' },
+  { key: 'gotify', label: 'Gotify 通知' },
+];
+
 function initPersonal(bag, statusPromise, onAccountChanged) {
   const root = document.getElementById('cs-personal');
   if (!root) return;
+  // 后端没有微信 OAuth 与会话管理，移除这两块演示内容，避免展示假数据。
+  [...root.querySelectorAll('.st-tile')]
+    .find((tile) => tile.querySelector('.st-ico')?.textContent.trim() === '微')
+    ?.remove();
+  [...root.querySelectorAll('section')]
+    .find((section) => /登录会话/.test(section.textContent))
+    ?.remove();
   let user = null;
   let twoFAEnabled = false;
+  const notifyState = { type: 'email' };
   const nameInput = root.querySelector('[data-ppane="pref:name"] input');
   const refresh = async (currentUser = null) => {
     user = currentUser?.id != null ? currentUser : await getJson('/api/user/self');
@@ -572,13 +1027,85 @@ function initPersonal(bag, statusPromise, onAccountChanged) {
       .find((row) => /两步验证/.test(row.textContent))
       ?.querySelector('.sw');
     twoFASwitch?.classList.toggle('on', twoFAEnabled);
-    const setting = user?.setting ? JSON.parse(user.setting) : {};
+    let setting = {};
+    try {
+      setting = user?.setting ? JSON.parse(user.setting) : {};
+    } catch {
+      setting = {};
+    }
+    applyNotifySetting(setting);
     const language = root.querySelector('[data-ppane="pref:lang"] select');
     if (language && setting.language) {
       language.value = setting.language;
       language.dataset.confirmed = setting.language;
     }
   };
+
+  const notifyPane = root.querySelector('[data-ppane="pref:other"]');
+  const notifyRows = NOTIFY_TYPES.map((type) => {
+    const row = notifyPane
+      ? [...notifyPane.querySelectorAll('.st-row')].find((item) =>
+          item.textContent.includes(type.label),
+        )
+      : null;
+    return { ...type, row, switch: row?.querySelector('.sw') || null };
+  });
+  const notifyField = (label, id, placeholder) => {
+    const field = makeField(label, id);
+    field.input.id = id;
+    field.input.placeholder = placeholder;
+    return field;
+  };
+  const notifyFields = {};
+  if (notifyPane) {
+    const fieldSpecs = [
+      ['webhook', [notifyField('Webhook 地址', 'grNotifyWebhookUrl', 'https://example.com/hook'), notifyField('Webhook 密钥（可选）', 'grNotifyWebhookSecret', '签名密钥')]],
+      ['bark', [notifyField('Bark 地址', 'grNotifyBarkUrl', 'https://api.day.app/xxxx')]],
+      ['gotify', [notifyField('Gotify 地址', 'grNotifyGotifyUrl', 'https://gotify.example.com'), notifyField('Gotify Token', 'grNotifyGotifyToken', '应用令牌')]],
+    ];
+    fieldSpecs.forEach(([key, fields]) => {
+      const target = notifyRows.find((item) => item.key === key)?.row;
+      fields.forEach((field) => {
+        notifyFields[field.input.id] = field;
+        target?.after(field.wrapper);
+      });
+    });
+    notifyRows.forEach((item) => {
+      if (!item.switch) return;
+      const sw = clone(item.switch);
+      item.switch = sw;
+      sw.addEventListener('click', () => {
+        notifyState.type = item.key;
+        notifyRows.forEach((other) => other.switch?.classList.toggle('on', other.key === item.key));
+      });
+    });
+  }
+  function applyNotifySetting(setting) {
+    notifyState.type = setting.notify_type || 'email';
+    notifyRows.forEach((item) => {
+      item.switch?.classList.toggle('on', item.key === notifyState.type);
+    });
+    const values = {
+      grNotifyWebhookUrl: setting.webhook_url,
+      grNotifyWebhookSecret: setting.webhook_secret,
+      grNotifyBarkUrl: setting.bark_url,
+      grNotifyGotifyUrl: setting.gotify_url,
+      grNotifyGotifyToken: setting.gotify_token,
+    };
+    Object.entries(values).forEach(([id, value]) => {
+      if (notifyFields[id] && value != null) notifyFields[id].input.value = value;
+    });
+    const threshold = notifyPane
+      ? [...notifyPane.querySelectorAll('.st-row')].find((row) => /额度预警阈值/.test(row.textContent))?.querySelector('input')
+      : null;
+    if (threshold && setting.quota_warning_threshold != null) {
+      threshold.value = setting.quota_warning_threshold;
+    }
+    const email = notifyPane
+      ? [...notifyPane.querySelectorAll('.st-row')].find((row) => /通知邮箱/.test(row.textContent))?.querySelector('input')
+      : null;
+    if (email && setting.notification_email != null) email.value = setting.notification_email;
+  }
   const twoFARow = [...root.querySelectorAll('.st-row')]
     .find((row) => /两步验证/.test(row.textContent));
   const originalSwitch = twoFARow?.querySelector('.sw');
@@ -675,9 +1202,14 @@ function initPersonal(bag, statusPromise, onAccountChanged) {
         .find((row) => /通知邮箱/.test(row.textContent))
         ?.querySelector('input');
       await runHostAction(button, () => writeJson('put', '/api/user/setting', {
-        notify_type: 'email',
-        quota_warning_threshold: Number(threshold?.value || 0),
+        notify_type: notifyState.type,
+        quota_warning_threshold: Number(threshold?.value || 0) || 1,
         notification_email: email?.value.trim() || '',
+        webhook_url: notifyFields.grNotifyWebhookUrl?.input.value.trim() || '',
+        webhook_secret: notifyFields.grNotifyWebhookSecret?.input.value.trim() || '',
+        bark_url: notifyFields.grNotifyBarkUrl?.input.value.trim() || '',
+        gotify_url: notifyFields.grNotifyGotifyUrl?.input.value.trim() || '',
+        gotify_token: notifyFields.grNotifyGotifyToken?.input.value.trim() || '',
       }).then(() => notify('通知配置已保存')));
       return;
     }
@@ -687,10 +1219,27 @@ function initPersonal(bag, statusPromise, onAccountChanged) {
       notify('当前后端未开放会话管理');
       return;
     }
+    if (button.dataset.unbindProvider) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      await runHostAction(button, async () => {
+        try {
+          await writeJson('delete', `/api/user/oauth/bindings/${button.dataset.unbindProvider}`);
+          notify('已解绑');
+          await refresh();
+        } catch (error) {
+          notify(hostErrorMessage(error));
+        }
+      });
+      return;
+    }
     if (/修改|解绑/.test(label)) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      notify('该绑定变更需使用完整安全验证流程，当前入口未开放');
+      const kind = button.closest('.st-tile')?.querySelector('.st-ico')?.textContent.trim();
+      if (kind === '邮') openEmailRebind(() => refresh());
+      else if (kind === '手') openPhoneRebind(() => refresh());
+      else notify('该绑定变更需使用完整安全验证流程，当前入口未开放');
     }
   }, true);
 
@@ -755,6 +1304,12 @@ function initPersonal(bag, statusPromise, onAccountChanged) {
           );
         } else if (provider === 'L' && status.linuxdo_oauth) {
           await onLinuxDOOAuthClicked(status.linuxdo_client_id, { shouldLogout: false });
+        } else if (provider === 'T') {
+          if (!status.telegram_oauth || !status.telegram_bot_name) {
+            notify('该登录方式未在当前站点开放');
+            return;
+          }
+          openTelegramBind(status.telegram_bot_name);
         } else {
           notify('该登录方式未在当前站点开放');
         }
@@ -764,6 +1319,29 @@ function initPersonal(bag, statusPromise, onAccountChanged) {
       });
     }, true);
   });
+  root.querySelectorAll('.st-link[data-toast], [data-ppane] [data-toast]').forEach((button) => {
+    button.removeAttribute('data-toast');
+  });
+  // 边栏偏好：纯前端布局开关，持久化到 localStorage。
+  const sidebarSwitch = root.querySelector('[data-ppane="pref:side"] .sw');
+  if (sidebarSwitch) {
+    const style = document.createElement('style');
+    style.textContent =
+      '#p-console .csw.gr-side-collapsed{grid-template-columns:minmax(0,1fr)}'
+      + '#p-console .csw.gr-side-collapsed .csn{display:none}';
+    document.head.appendChild(style);
+    const sw = clone(sidebarSwitch);
+    const apply = (collapsed) => {
+      document.querySelector('#p-console .csw')?.classList.toggle('gr-side-collapsed', collapsed);
+      sw.classList.toggle('on', collapsed);
+    };
+    apply(localStorage.getItem('gr-console-side-collapsed') === '1');
+    sw.addEventListener('click', () => {
+      const collapsed = !document.querySelector('#p-console .csw')?.classList.contains('gr-side-collapsed');
+      localStorage.setItem('gr-console-side-collapsed', collapsed ? '1' : '0');
+      apply(collapsed);
+    });
+  }
   return refresh;
 }
 
@@ -839,7 +1417,9 @@ function initAccountActions(bag) {
 export function initHostAccount(bag, statusPromise) {
   const onAccountChanged = () => loadConsoleSummary({ includeActivity: false });
   initWallet(bag, onAccountChanged);
+  if (hasHostSession()) initRedeem(bag, onAccountChanged);
   if (!hasHostSession()) return { activate: () => undefined };
+  initInvoiceView();
   initRouting(bag);
   const refreshPersonal = initPersonal(bag, statusPromise, onAccountChanged);
   initAccountActions(bag);

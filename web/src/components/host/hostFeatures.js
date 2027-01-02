@@ -557,6 +557,7 @@ function startChatRequest(config) {
     temperature,
     maxTokens,
     systemPrompt,
+    history,
   } = config;
   const text = input?.value.trim();
   if (!text || !log) return;
@@ -580,7 +581,7 @@ function startChatRequest(config) {
   const assistant = appendChatMessage(log, model, '', false, playground);
   const payload = {
     model,
-    messages: [{ role: 'user', content: text }],
+    messages: [...(history || []), { role: 'user', content: text }],
     stream: true,
   };
   const system = systemPrompt?.value?.trim();
@@ -610,6 +611,13 @@ function startChatRequest(config) {
     if (!bag.sources.has(source)) return;
     bag.sources.delete(source);
     source.close();
+    if (completed && history && assistant.body.textContent) {
+      // 保留多轮对话上下文，后续请求会带上这段历史。
+      history.push(
+        { role: 'user', content: text },
+        { role: 'assistant', content: assistant.body.textContent },
+      );
+    }
     if (bag.stopCurrent === stopCurrent) bag.stopCurrent = null;
     if (button) button.textContent = originalLabel;
     if (error && !completed) {
@@ -771,7 +779,11 @@ function initConsolePlayground(bag) {
   const send = replaceControl(originalSend);
   const input = replaceControl(originalInput);
   const fresh = replaceControl(document.getElementById('pgNew'));
-  bag.listen(fresh, 'click', () => log.replaceChildren());
+  const history = [];
+  bag.listen(fresh, 'click', () => {
+    history.length = 0;
+    log.replaceChildren();
+  });
   log.replaceChildren();
   const sendMessage = () =>
     startChatRequest({
@@ -781,6 +793,7 @@ function initConsolePlayground(bag) {
       log,
       modelSelect,
       playground: true,
+      history,
       temperature: document.getElementById('pgTemp'),
       maxTokens: document.querySelector('#cs-playground input[type="number"]'),
     });

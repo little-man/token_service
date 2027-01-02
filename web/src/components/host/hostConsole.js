@@ -20,6 +20,7 @@ import {
 } from './hostData';
 import { money, esc } from './hostMath';
 import { runHostAction } from './hostUI';
+import { openTokenEditor } from './hostTokenEditor';
 
 function notify(message) {
   if (window.grToast) window.grToast(String(message));
@@ -100,85 +101,12 @@ function field(labelText, name, value = '', type = 'text') {
   return { label, input };
 }
 
-function tokenForm(token) {
-  const form = document.createElement('form');
-  form.className = 'form';
-  const name = field('密钥名称', 'name', token?.name || '');
-  const quota = field(
-    '额度（美元，留空表示不限）',
-    'quota',
-    token?.unlimited_quota ? '' : Number(token?.remain_quota || 0) / 500000,
-    'number',
-  );
-  quota.input.min = '0';
-  quota.input.step = '0.01';
-  const remainingDays = token?.expired_time > 0
-    ? Math.max(0, Math.ceil((token.expired_time * 1000 - Date.now()) / 86400000))
-    : 0;
-  const days = field('有效天数（0 表示永不过期）', 'days', remainingDays, 'number');
-  days.input.min = '0';
-  const group = field('分组', 'group', token?.group || 'default');
-  form.append(name.label, quota.label, days.label, group.label);
-  form.addEventListener('submit', (event) => event.preventDefault());
-  return { form, name, quota, days, group };
-}
-
-function tokenPayload(token, values) {
-  const unlimited = !String(values.quota.input.value).trim();
-  const days = Math.max(0, Number(values.days.input.value) || 0);
-  return {
-    ...(token || {}),
-    name: values.name.input.value.trim(),
-    remain_quota: unlimited
-      ? 0
-      : Math.round(Math.max(0, Number(values.quota.input.value) || 0) * 500000),
-    unlimited_quota: unlimited,
-    expired_time:
-      days > 0
-        ? Math.floor(Date.now() / 1000) + days * 86400
-        : -1,
-    group: values.group.input.value.trim() || 'default',
-    model_limits_enabled: token?.model_limits_enabled || false,
-    model_limits: token?.model_limits || '',
-    allow_ips: token?.allow_ips || null,
-    cross_group_retry: token?.cross_group_retry || false,
-  };
-}
-
 export async function copyTokenKey(token) {
   const result = await writeJson('post', `/api/token/${token.id}/key`, {});
   const fullKey = withApiKeyPrefix(result?.key);
   if (!fullKey) throw new Error('未读取到完整密钥');
   if (!(await copy(fullKey))) throw new Error('复制失败，请检查浏览器剪贴板权限');
   return fullKey;
-}
-
-function openTokenEditor(token, onSaved) {
-  const values = tokenForm(token);
-  const result = modal(token ? '编辑密钥' : '新建密钥', values.form, [
-    {
-      label: token ? '保存' : '创建',
-      primary: true,
-      onClick: async ({ button }) => {
-        if (!values.name.input.value.trim()) {
-          notify('请输入密钥名称');
-          values.name.input.focus();
-          return;
-        }
-        await runHostAction(button, async () => {
-        try {
-          const payload = tokenPayload(token, values);
-          await writeJson(token ? 'put' : 'post', '/api/token/', payload);
-          result.close();
-          notify(token ? '密钥已更新' : '密钥已创建');
-          await onSaved();
-        } catch (error) {
-          notify(hostErrorMessage(error, '保存密钥失败'));
-        }
-        });
-      },
-    },
-  ]);
 }
 
 function showLogDetail(item) {
@@ -254,7 +182,11 @@ async function loadMidjourney(params = {}) {
     query.set('start_timestamp', String(params.start_timestamp || now - 7 * 86400));
     query.set('end_timestamp', String(params.end_timestamp || now));
     const data = await getJson(`/api/mj/self?${query}`);
-    const items = data?.items || [];
+    const allItems = data?.items || [];
+    const statusFilter = String(params.status || '').toUpperCase();
+    const items = statusFilter
+      ? allItems.filter((item) => String(item.status || '').toUpperCase() === statusFilter)
+      : allItems;
     updatePager('cs-midjourney', 'mj-page', page, data?.total || 0);
     box.innerHTML = DOMPurify.sanitize(items.length
       ? items
@@ -267,12 +199,139 @@ async function loadMidjourney(params = {}) {
               + `<div class="s">${taskLink(link, '查看产物')}</div></article>`;
           })
           .join('')
-      : '<div class="cn-card">暂无图片记录</div>');
+      : '<div class="cn-card">当前筛选下暂无图片记录</div>');
   } catch (error) {
     console.error('[gemrouter-host] image history unavailable', error);
     box.innerHTML = '<div class="cn-card">图片记录暂不可用</div>';
     throw error;
   }
+}
+
+function imageUrlsOf(result) {
+  const candidate = Array.isArray(result) ? result : result?.data ?? result?.images ?? [];
+  const rows = Array.isArray(candidate) ? candidate : [candidate];
+  const direct = result?.url || result?.result_url || result?.image_url;
+  return [
+    ...(direct ? [direct] : []),
+    ...rows.map((item) => item?.url || item?.result_url || item?.image_url),
+  ].filter((url) => {
+    try {
+      return ['http:', 'https:'].includes(new URL(url, window.location.origin).protocol);
+    } catch {
+      return false;
+    }
+  });
+}
+
+async function pollImageResult(taskId) {
+  for (let attempt = 0; attempt < 90; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const result = await getJson(
+      `/api/playground/images/generations/${encodeURIComponent(taskId)}`,
+    );
+    const status = String(result?.status || result?.state || '').toLowerCase();
+    if (/fail|error|cancel/.test(status)) {
+      throw new Error(result?.fail_reason || result?.error?.message || '上游生成失败');
+    }
+    const urls = imageUrlsOf(result);
+    if (urls.length) return urls;
+  }
+  throw new Error('任务等待超时，请稍后在图片记录中查看');
+}
+
+function openImageComposer(onDone) {
+  const form = document.createElement('form');
+  form.className = 'form';
+  form.addEventListener('submit', (event) => event.preventDefault());
+  const modelLabel = document.createElement('label');
+  modelLabel.className = 'ath-fld';
+  const modelCaption = document.createElement('span');
+  modelCaption.textContent = '图片模型';
+  const modelSelect = document.createElement('select');
+  modelSelect.appendChild(new Option('模型加载中…', ''));
+  modelLabel.append(modelCaption, modelSelect);
+  const prompt = field('提示词', 'prompt', '', 'textarea');
+  const sizeLabel = document.createElement('label');
+  sizeLabel.className = 'ath-fld';
+  const sizeCaption = document.createElement('span');
+  sizeCaption.textContent = '尺寸';
+  const sizeSelect = document.createElement('select');
+  ['1024x1024', '1536x1024', '1024x1536'].forEach((size) =>
+    sizeSelect.appendChild(new Option(size, size)),
+  );
+  sizeLabel.append(sizeCaption, sizeSelect);
+  form.append(modelLabel, prompt.label, sizeLabel);
+  const result = modal('发起绘图', form, [
+    {
+      label: '提交生成',
+      primary: true,
+      onClick: async ({ button }) => {
+        const text = prompt.input.value.trim();
+        if (!text) {
+          notify('请输入提示词');
+          return;
+        }
+        if (!modelSelect.value) {
+          notify('暂无可用图片模型');
+          return;
+        }
+        await runHostAction(button, async () => {
+          try {
+            const submitted = await writeJson('post', '/api/playground/images/generations', {
+              model: modelSelect.value,
+              prompt: text,
+              n: 1,
+              size: sizeSelect.value,
+            });
+            let urls = imageUrlsOf(submitted);
+            if (!urls.length) {
+              const taskId = submitted?.task_id || submitted?.id || submitted?.taskId;
+              if (!taskId) throw new Error('生成接口未返回任务 ID 或产物');
+              notify('任务已提交，正在等待结果…');
+              urls = await pollImageResult(taskId);
+            }
+            result.close();
+            const gallery = document.createElement('div');
+            urls.forEach((url) => {
+              const image = document.createElement('img');
+              image.src = url;
+              image.alt = '生成结果';
+              image.style.maxWidth = '100%';
+              image.style.height = 'auto';
+              const link = document.createElement('a');
+              link.href = url;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              link.textContent = '查看原图';
+              link.style.display = 'block';
+              gallery.append(image, link);
+            });
+            modal('生成结果', gallery);
+            await onDone?.();
+          } catch (error) {
+            notify(hostErrorMessage(error, '生成请求失败'));
+          }
+        });
+      },
+    },
+  ]);
+  getJson('/api/user/models')
+    .then((data) => {
+      const rows = Array.isArray(data) ? data : data?.items || data?.models || [];
+      const names = rows
+        .map((item) => (typeof item === 'string' ? item : item?.model_name || item?.id || item?.name))
+        .filter((name) => name && /image|seedream|flux|dall|midjourney|\bsd/i.test(name));
+      modelSelect.replaceChildren();
+      if (!names.length) {
+        modelSelect.appendChild(new Option('暂无可用图片模型', ''));
+        return;
+      }
+      names.forEach((name) => modelSelect.appendChild(new Option(name, name)));
+    })
+    .catch((error) => {
+      modelSelect.replaceChildren(new Option('模型暂不可用', ''));
+      notify(hostErrorMessage(error, '模型列表读取失败'));
+    });
 }
 
 function taskModel(item) {
@@ -422,8 +481,8 @@ function initVideo(bag) {
       const ratio = selects[2]?.value || '16:9';
       const resolution = (selects[3]?.value || '1080P').toLowerCase();
       const size = resolution === '720p'
-        ? ratio === '9:16' ? '720x1280' : '1280x720'
-        : ratio === '9:16' ? '1080x1920' : '1920x1080';
+        ? { '9:16': '720x1280', '1:1': '720x720' }[ratio] || '1280x720'
+        : { '9:16': '1080x1920', '1:1': '1080x1080' }[ratio] || '1920x1080';
       await writeJson('post', '/api/playground/videos', {
         model: model.value,
         prompt,
@@ -441,8 +500,8 @@ function initVideo(bag) {
     }
     });
   }, true);
-  const drop = root.querySelector('.vd-drop');
-  bag.listen(drop, 'click', () => notify('当前原型入口暂未开放首帧图上传'), true);
+  // 首帧图上传需要接入素材/上传链路，先隐藏避免用户误以为可用。
+  root.querySelector('.vd-drop')?.closest('.vd-f')?.remove();
   return loadModels;
 }
 
@@ -451,8 +510,21 @@ export function initHostConsole(bag) {
   let logFilters = {};
   let midjourneyFilters = {};
   let taskFilters = {};
-  const refreshTokens = async () => {
-    tokens = await loadConsoleTokens();
+  // 原型里的“显示操作项”只是演示按钮，操作列已常驻，直接移除。
+  document
+    .querySelectorAll('#cs-token .cn-bar button, #cs-log .cn-bar button')
+    .forEach((button) => {
+      if (/显示操作项/.test(button.textContent)) button.remove();
+    });
+  document
+    .querySelectorAll(
+      '#cs-token .cn-bar [data-toast], #cs-log .cn-bar [data-toast], #cs-midjourney .cn-bar [data-toast]',
+    )
+    .forEach((button) => button.removeAttribute('data-toast'));
+  const refreshTokens = async (params = {}) => {
+    tokens = await loadConsoleTokens(params);
+    const state = window.__grConsoleTokenPage || { page: 1, total: 0, pageSize: 20 };
+    updatePager('cs-token', 'token-page', state.page, state.total, state.pageSize);
     const select = document.querySelectorAll('#cs-log .cn-bar select')[0];
     if (select) {
       const selected = select.value;
@@ -500,6 +572,26 @@ export function initHostConsole(bag) {
       event.preventDefault();
       event.stopImmediatePropagation();
       openTokenEditor(null, refreshTokens);
+      return;
+    }
+    const copyApiBase = target.closest?.('#cs-token .cn-bar button');
+    if (copyApiBase && /^复制$/.test(copyApiBase.textContent.trim())) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const base = document.querySelector('#cs-token .cn-bar code')?.textContent || '';
+      await runHostAction(copyApiBase, async () => {
+        if (await copy(base)) notify('API 地址已复制');
+        else notify('复制失败，请检查浏览器剪贴板权限');
+      });
+      return;
+    }
+    const tokenPage = target.closest?.('[data-token-page]');
+    if (tokenPage) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      await runHostAction(tokenPage, () =>
+        refreshTokens({ page: Number(tokenPage.dataset.tokenPage) }),
+      );
       return;
     }
     const copyKey = target.closest?.('[data-token-copy]');
@@ -634,13 +726,29 @@ export function initHostConsole(bag) {
       return;
     }
     const midjourneyAction = target.closest?.('#cs-midjourney .cn-bar button');
+    if (midjourneyAction && /发起绘图/.test(midjourneyAction.textContent)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      midjourneyAction.removeAttribute('data-toast');
+      openImageComposer(() => loadMidjourney(midjourneyFilters));
+      return;
+    }
     if (midjourneyAction && /搜索|重置/.test(midjourneyAction.textContent)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       const root = document.getElementById('cs-midjourney');
       const input = root.querySelector('.cn-bar input');
-      if (/重置/.test(midjourneyAction.textContent) && input) input.value = '';
-      midjourneyFilters = { mj_id: input?.value.trim() || '' };
+      const statusSelect = root.querySelector('.cn-bar select');
+      const statusText = statusSelect?.value || '';
+      const status = { 成功: 'SUCCESS', 失败: 'FAILURE', 进行中: 'IN_PROGRESS' }[statusText] || '';
+      if (/重置/.test(midjourneyAction.textContent)) {
+        if (input) input.value = '';
+        if (statusSelect) statusSelect.selectedIndex = 0;
+      }
+      midjourneyFilters = {
+        mj_id: /重置/.test(midjourneyAction.textContent) ? '' : input?.value.trim() || '',
+        status,
+      };
       await runHostAction(midjourneyAction, () => loadMidjourney(midjourneyFilters));
       return;
     }
